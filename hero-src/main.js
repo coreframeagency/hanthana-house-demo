@@ -50,9 +50,9 @@ export async function start(host,opt={}){
  host.append(cv);size();draw(0,0);await fence(gl);draw(0,0);await fence(gl);
  const api={gpu,tier,draw,size,cv,R,info,scene,cam,tiles:H.tiles,calls:()=>({...R.info.render})};
  if(opt.manual)return api;
- const DUR=opt.dur||17,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let run=false,vis=true,T0=0,el=0,last=0,mx=0,my=0,tx=0,ty=0,acc=[],raf=0,slow=0,far=0,dead=false;
- const loop=now=>{raf=0;if(!run)return;const raw=(now-last)/1000||.016,dt=Math.min(.05,raw);last=now;el+=dt;const k=clamp(el/DUR),e=k<1?lerp(k*k*(3-2*k),k*k*k*(k*(6*k-15)+10),.45):1;mx+=(tx-mx)*.03;my+=(ty-my)*.03;draw(e,el,mx,my,clamp(scrollY/h));if(e>.4&&!far){far=1;host.classList.add('far')}
-  if(raw<.3)acc.push(raw);api.ms=raw*1000;if(acc.length>=50){const s=acc.slice().sort((a,b)=>a-b)[25];acc=[];if(s>.029&&dpr>.62){dpr=Math.max(.6,dpr*.84);size()}else if(s>.075&&dpr<=.62&&++slow>2){run=false;vis=false;dead=true;host.classList.remove('on3d');return}}
+ const DUR=opt.dur||17,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let run=false,vis=true,T0=0,el=0,last=0,mx=0,my=0,tx=0,ty=0,acc=[],raf=0,slow=0,far=0,landed=0,dead=false;
+ const loop=now=>{raf=0;if(!run)return;const raw=(now-last)/1000||.016,dt=Math.min(.05,raw);last=now;el+=dt;const k=clamp(el/DUR),e=k<1?lerp(k*k*(3-2*k),k*k*k*(k*(6*k-15)+10),.45):1;mx+=(tx-mx)*.03;my+=(ty-my)*.03;if(e===1&&!landed){landed=1;const d=Math.min(devicePixelRatio||1,Q.dpr,mob?1.1:1);if(d>dpr){dpr=d;size();acc=[]}}draw(e,el,mx,my,clamp(scrollY/h));if(e>.4&&!far){far=1;host.classList.add('far')}
+  if(raw<.3)acc.push(raw);api.ms=raw*1000;if(acc.length>=50){const s=acc.slice().sort((a,b)=>a-b)[25];acc=[];if(e<1&&s>.040&&dpr>.81){dpr=Math.max(.8,dpr*.86);size()}else if(s>.085&&dpr<=.81&&++slow>2){run=false;vis=false;dead=true;host.classList.remove('on3d');return}}
   raf=requestAnimationFrame(loop)};
  const go=()=>{const on=!dead&&vis&&!document.hidden&&host.offsetParent!==null;if(on&&!run){run=true;last=performance.now();raf=raf||requestAnimationFrame(loop)}else if(!on)run=false};
  new ResizeObserver(()=>{if(host.clientWidth&&(host.clientWidth!==w||Math.abs(host.clientHeight-h)>90)){size();if(still)draw(1,0)}go()}).observe(host);
