@@ -14,7 +14,7 @@ const KIND=[ // body, wing edge, beak, size (half span, m)
  {c:[.93,.90,.84],e:[.80,.78,.74],b:[.85,.55,.10],s:1.15},   // cattle egret
  {c:[.22,.52,.10],e:[.10,.30,.16],b:[.75,.10,.06],s:.42},   // parakeet
  {c:[.36,.16,.07],e:[.10,.06,.04],b:[.55,.5,.4],s:1.45},    // brahminy kite
- {c:[.07,.08,.12],e:[.04,.045,.06],b:[.05,.05,.05],s:.46}]; // swallow
+ {c:[.13,.15,.24],e:[.08,.09,.13],b:[.05,.05,.05],s:.46}]; // swallow
 const DEPTH=`uniform highp sampler2D tD;uniform vec2 uRes;uniform vec2 uNF;
  float behind(float z){float d=texture(tD,gl_FragCoord.xy/uRes).r;float s=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(d*2.-1.)*(uNF.y-uNF.x));return smoothstep(-.25,.25,s-z);}`;
 export class Life{constructor(low){const r=rng(77),B=this.B=[];this.low=low;
@@ -41,18 +41,18 @@ export class Life{constructor(low){const r=rng(77),B=this.B=[];this.low=low;
   const pm=new T.Mesh(q,new T.ShaderMaterial({uniforms:un,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,vertexShader:`attribute vec4 g;uniform float uT;varying vec2 v;varying vec4 vC;varying float vZ,vK;
    void main(){float k=floor(g.w),f=fract(g.w);v=position.xy;vK=k;vec3 c;vec2 q=position.xy;float s,A=1.;vec4 e;
     if(k>1.5){vec2 a=vec2(-6.9,7.4)+(g.xy-.5)*vec2(18.,15.);c=vec3(a.x+sin(uT*.31+f*20.)*1.5,.5+g.z*2.4+sin(uT*.5+f*30.)*.4,a.y+cos(uT*.27+f*17.)*1.4);A=pow(max(0.,sin(uT*(.7+f*.8)+f*40.)),5.);s=.13;vC=vec4(.95,.95,.32,0.);}
-    else{vec3 B=k<.5?vec3(26.,14.,26.):vec3(44.,22.,44.);vec3 o=g.xyz*B+vec3(uT*(.35+f*.3)+sin(uT*.6+f*9.)*.6,k<.5?sin(uT*.3+f*12.)*.7:-uT*(.55+f*.4),uT*.22+cos(uT*.5+f*7.)*.6);c=cameraPosition+mod(o-cameraPosition+B*.5,B)-B*.5;s=k<.5?.012+f*.014:.055+f*.04;vec3 r=abs(c-cameraPosition)/(B*.5);A=smoothstep(1.,.75,max(r.x,max(r.y,r.z)));vC=k<.5?vec4(1.,.78,.48,0.):vec4(mix(vec3(.42,.36,.08),vec3(.50,.20,.06),f),1.);
+    else{vec3 B=k<.5?vec3(26.,14.,26.):vec3(44.,22.,44.);vec3 o=g.xyz*B+vec3(uT*(.35+f*.3)+sin(uT*.6+f*9.)*.6,k<.5?sin(uT*.3+f*12.)*.7:-uT*(.55+f*.4),uT*.22+cos(uT*.5+f*7.)*.6);c=cameraPosition+mod(o-cameraPosition+B*.5,B)-B*.5;s=k<.5?.012+f*.014:.04+f*.03;vec3 r=abs(c-cameraPosition)/(B*.5);A=smoothstep(1.,.75,max(r.x,max(r.y,r.z)));vC=k<.5?vec4(1.,.78,.48,0.):vec4(mix(vec3(.42,.36,.08),vec3(.50,.20,.06),f),1.);
      if(k>.5){float t=uT*(1.6+f*2.)+f*30.;q.x*=.55;q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;q.y*=.35+.65*abs(cos(t*.7));}}
     e=viewMatrix*vec4(c,1.);vZ=-e.z;A*=smoothstep(.8,2.2,vZ);e.xy+=q*s;gl_Position=projectionMatrix*e;vC.rgb*=A;vC.a*=A;}`,
    fragmentShader:DEPTH+`varying vec2 v;varying vec4 vC;varying float vZ,vK;void main(){float r=length(v),a=vK<.5?smoothstep(1.,0.,r)*.55:vK<1.5?step(abs(v.x),sqrt(max(0.,1.-v.y*v.y))*.9):exp(-r*r*5.)*.5+smoothstep(.22,.08,r);a*=behind(vZ);gl_FragColor=vC*a;}`}));pm.frustumCulled=false;pm.renderOrder=2;
   this.scene=new T.Scene();this.scene.add(m,pm)}
  at(b,t){const f=b.f,[r0,r1,r2]=b.r;let x,y,z;
   if(b.k===0){// a loose V crossing the valley behind the house, a new line each pass
-   const per=30,off=t+17,c=Math.floor(off/per),u=off-c*per,dir=c%2?-1:1,F=c%2?84:44,side=f%2?1:-1,row=Math.ceil(f/2);const s=dir*(-125+u*9.2-row*(2.3+r0*.5)),ff=F+side*row*(1.9+r1*.5)+3*Math.sin(u*.25+c);[x,z]=XZ(ff,s);y=(c%2?39:30.5)+Math.sin(u*.33+c)*1.6+(r2-.5)*1.5+Math.sin(t*.9+b.ph)*.35}
+   const per=16,off=t+44.2,c=0,u=off-Math.floor(off/per)*per,dir=1,F=7,side=f%2?1:-1,row=Math.ceil(f/2);const s=dir*(-72+u*9.2-row*(2.3+r0*.5)),ff=F+side*row*(1.9+r1*.5)+3*Math.sin(u*.25+c);[x,z]=XZ(ff,s);y=22.6+row*.16+Math.sin(u*.33+c)*1.6+(r2-.5)*1.5+Math.sin(t*.9+b.ph)*.35}
   else if(b.k===1){// parakeets burst out of the trees, over the pool and past the camera
-   const per=27,off=t+23.2-f*.13,c=Math.floor(off/per),u=(off-c*per)/6.2,K=[[24,15,-30],[4,18,-15],[-13,12.5,-1],[-30,15,9],[-60,27,8],[-90,34,0]];const q=u*5,i=Math.min(4,Math.max(0,Math.floor(q))),w=q-i,g=j=>K[Math.min(5,Math.max(0,j))],cr=a=>{const A=g(i-1)[a],B=g(i)[a],C=g(i+1)[a],D=g(i+2)[a];return .5*(2*B+(C-A)*w+(2*A-5*B+4*C-D)*w*w+(3*B-A-3*C+D)*w*w*w)};if(u>1)return[0,-200,0];x=cr(0)+(r0-.5)*5+Math.sin(t*2.3+b.ph)*.5;y=cr(1)+(r1-.5)*3+Math.sin(t*3.1+b.ph)*.4;z=cr(2)+(r2-.5)*5}
+   const per=16,off=t+28.2-f*.13,c=Math.floor(off/per),u=(off-c*per)/6.2,K=[[24,15,-30],[4,18,-15],[-13,12.5,-1],[-30,15,9],[-60,27,8],[-90,34,0]];const q=u*5,i=Math.min(4,Math.max(0,Math.floor(q))),w=q-i,g=j=>K[Math.min(5,Math.max(0,j))],cr=a=>{const A=g(i-1)[a],B=g(i)[a],C=g(i+1)[a],D=g(i+2)[a];return .5*(2*B+(C-A)*w+(2*A-5*B+4*C-D)*w*w+(3*B-A-3*C+D)*w*w*w)};if(u>1)return[0,-200,0];x=cr(0)+(r0-.5)*5+Math.sin(t*2.3+b.ph)*.5;y=cr(1)+(r1-.5)*3+Math.sin(t*3.1+b.ph)*.4;z=cr(2)+(r2-.5)*5}
   else if(b.k===2){// kites riding the thermal over the ridge
-   const w=.20+r0*.05,a=t*w*(f%2?1:-1)+f*1.9,R=11+r1*13,[cx,cz]=XZ(66+f*9,14+f*13+Math.sin(t*.05+f)*8);x=cx+Math.cos(a)*R;z=cz+Math.sin(a)*R;y=34+f*2.4+Math.sin(t*.17+b.ph)*2.4}
+   const w=.20+r0*.05,a=t*w*(f%2?1:-1)+f*1.9,R=11+r1*13,[cx,cz]=XZ(34+f*9,-6+f*11+Math.sin(t*.05+f)*6);x=cx+Math.cos(a)*R;z=cz+Math.sin(a)*R;y=28.5+f*1.5+Math.sin(t*.17+b.ph)*2.4}
   else{// swallows hunting above the roof and garden
    const w=.62+r0*.22,a=t*w+b.ph;x=-4+Math.sin(a)*(13+r1*9)+Math.sin(a*2.3+f)*3.5;z=6+Math.cos(a*.83+f)*(12+r2*8)+Math.sin(a*1.9)*3;y=18.4+r1*4.5+Math.sin(a*1.7+f)*2.2}
   return[x,y,z]}

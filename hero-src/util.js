@@ -12,7 +12,7 @@ vec2 vor(vec2 p){vec2 n=floor(p),f=fract(p);float a=9.,b=9.;for(int j=-1;j<=1;j+
 `;
 // cloud shadows sliding over the forest, kept off the house
 export const CLOUD=`
-float cs(vec2 p){float n=vn(p*.0105+vec2(uT*.021,uT*.012))*.66+vn(p*.031-vec2(uT*.018,-uT*.03))*.34;return mix(1.,mix(.42,1.2,smoothstep(.34,.60,n)),smoothstep(26.,60.,length(p-vec2(0.,4.))));}
+float cs(vec2 p){float n=vn(p*.0105+vec2(uT*.021,uT*.012))*.66+vn(p*.031-vec2(uT*.018,-uT*.03))*.34;return mix(1.,mix(.56,1.2,smoothstep(.34,.60,n)),smoothstep(26.,60.,length(p-vec2(0.,4.))));}
 `;
 export const SUN=new T.Vector3(-.90,.335,.30).normalize();
 export const SUNC=new T.Color(1,.62,.32);

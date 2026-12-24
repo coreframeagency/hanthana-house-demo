@@ -5,7 +5,7 @@ export class Post{constructor(r,Q){this.r=r;this.Q=Q;this.cam=new T.Orthographic
  const packed=r.extensions.has('EXT_color_buffer_float');const rt=o=>new T.WebGLRenderTarget(4,4,{type:packed&&!(o&&o.full)?T.UnsignedInt101111Type:T.HalfFloatType,format:packed&&!(o&&o.full)?T.RGBFormat:T.RGBAFormat,depthBuffer:false,generateMipmaps:false,...o});
  this.main=rt({depthBuffer:true,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)});this.vol=rt({full:1});this.vol2=rt();this.comp=rt();this.hist=[0,1].map(()=>rt({full:1}));this.n=0;this.fresh=true;this.pv=new T.Matrix4();this.cur=new T.Matrix4();this.bl=Array.from({length:5},()=>rt());this.up=Array.from({length:4},()=>rt());
  const M=(u,f,d={})=>new T.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:'varying vec2 vU;\n'+f,depthTest:false,depthWrite:false,defines:d});
- const v=()=>({value:null}),G=this.G={iP:{value:new T.Matrix4()},iV:{value:new T.Matrix4()},P:{value:new T.Matrix4()},cam:{value:new T.Vector3()},res:{value:new T.Vector2()},exp:{value:1},fade:{value:1}};
+ const v=()=>({value:null}),G=this.G={iP:{value:new T.Matrix4()},iV:{value:new T.Matrix4()},P:{value:new T.Matrix4()},cam:{value:new T.Vector3()},res:{value:new T.Vector2()},exp:{value:1},fade:{value:1},grain:{value:1}};
  const POS='uniform highp sampler2D tD;uniform mat4 iP,iV,P;uniform vec3 cam;vec3 vp(vec2 u){float d=texture(tD,u).r;vec4 p=iP*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}\n';
  this.mVol=M({tD:{value:this.main.depthTexture},...G,...U},NOISE+POS+`uniform mat4 uShM;uniform highp sampler2DShadow uSh;uniform vec3 uSun;uniform float uT,uF;uniform vec2 res;
  void main(){vec3 p=vp(vU);vec2 px=floor(gl_FragCoord.xy);float j=fract(52.9829189*fract(dot(px,vec2(.06711056,.00583715)))+uF*.618034);
@@ -24,7 +24,7 @@ export class Post{constructor(r,Q){this.r=r;this.Q=Q;this.cam=new T.Orthographic
   c*=mix(vec3(1.),mix(vec3(.30,.27,.30),vec3(1.),v.g),1.-sky);
   if(sky<.5){float sd=pow(.5+.5*dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(uSun.x,0.,uSun.z))),2.);vec3 fc=mix(vec3(.36,.43,.55),vec3(1.10,.68,.40),sd);float hh=exp(-max(w.y,0.)*.014);float f=1.-exp(-L*(.00042+.00105*hh));
    // mist that drifts between the trees and pools in the low ground
-   if(L>34.){vec2 q=w.xz*.013+vec2(uT*.022,-uT*.013);float b=fb(q+.6*vn(q*2.1+uT*.03)),h=w.y-26.*(b-.42);float m=smoothstep(34.,150.,L)*smoothstep(17.,-7.,h)*(.30+.75*smoothstep(.36,.66,b))*.62;
+   if(L>34.){vec2 q=w.xz*.013+vec2(uT*.022,-uT*.013);float b=fb(q+.6*vn(q*2.1+uT*.03)),h=w.y-26.*(b-.42);float m=smoothstep(34.,150.,L)*smoothstep(17.,-7.,h)*(.30+.75*smoothstep(.36,.66,b))*.80;
     float m2=smoothstep(170.,420.,L)*smoothstep(44.,4.,w.y-46.*(fb(w.xz*.0055-uT*.006)-.4))*.42;f=1.-(1.-f)*(1.-m)*(1.-m2);}
    c=mix(c,fc*(.80+.25*sd),f);}
   c+=vec3(1.,.70,.40)*v.r*.0070;gl_FragColor=vec4(min(c,vec3(60.)),1.);}`);
@@ -39,14 +39,14 @@ export class Post{constructor(r,Q){this.r=r;this.Q=Q;this.cam=new T.Orthographic
   vec4 p=iP*vec4(vec3(du,dn)*2.-1.,1.);p/=p.w;vec4 wp=iV*vec4(p.xyz,1.);vec4 k=uPV*wp;vec2 pu=k.xy/k.w*.5+.5,vel=(du-jit)-pu,hu=vU-vel;float L=length(p.xyz),co=clamp(abs(1.-foc/max(L,.1))-.22,0.,1.)*dof;
   vec4 H=cr(hu);vec3 hc=T1(H.rgb);float mv=length(vel*sz);float g=mix(1.65,1.05,clamp(mv*.12,0.,1.));vec3 d=hc-m,e=abs(d)/(sd*g+.004);float mx=max(e.x,max(e.y,e.z));if(mx>1.)hc=m+d/mx;
   float a=mix(mixA*.45,mixA*1.25,wm);if(any(lessThan(hu,vec2(0.)))||any(greaterThan(hu,vec2(1.)))||mixA>.99)a=1.;gl_FragColor=vec4(T0(mix(hc,s,a)),mix(H.a,co,max(a,.1)));}`);
- this.mOut=M({t:v(),tB:v(),...G,uT:U.uT},NOISE+`uniform sampler2D t,tB;uniform float uT,expo,fade;
+ this.mOut=M({t:v(),tB:v(),...G,uT:U.uT},NOISE+`uniform sampler2D t,tB;uniform float uT,expo,fade,grain;
  vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
  void main(){vec2 cc=vU-.5,px=1./vec2(textureSize(t,0));float r2=dot(cc,cc);vec4 h=texture2D(t,vU);vec3 c=h.rgb;vec2 ca=cc*r2*.005;c.r=texture2D(t,vU+ca).r;c.b=texture2D(t,vU-ca).b;
   float co=h.a*.0042;if(co>.0005){vec3 s=c;float a=h21(gl_FragCoord.xy)*6.28,as=px.y/px.x;for(int i=1;i<9;i++){a+=2.39996;s+=texture2D(t,vU+vec2(cos(a),sin(a)*as)*sqrt(float(i)/8.)*co).rgb;}c=s/9.;}
   else{vec3 b=(texture2D(t,vU+vec2(px.x,0.)).rgb+texture2D(t,vU-vec2(px.x,0.)).rgb+texture2D(t,vU+vec2(0.,px.y)).rgb+texture2D(t,vU-vec2(0.,px.y)).rgb)*.25;c=max(c+clamp((h.rgb-b)*.55,-.25*h.rgb,.35*h.rgb),vec3(0.));}
   c+=texture2D(tB,vU).rgb*.26;
   c=aces(c*expo);c=pow(c,vec3(1./2.2));float l=dot(c,vec3(.3,.59,.11));float gn=max(0.,c.g-max(c.r,c.b));c+=gn*vec3(.42,-.22,.10);c=mix(c,c*c*(3.-2.*c),.42);l=dot(c,vec3(.3,.59,.11));c+=(1.-l)*(1.-l)*l*vec3(-.05,.015,.07)+l*l*(1.-l)*vec3(.07,.015,-.07);c+=(1.-l)*(1.-l)*vec3(-.004,.006,.010);
-  c*=1.-r2*.72;c+=(h21(gl_FragCoord.xy+fract(uT)*61.)-.5)*.018;gl_FragColor=vec4(c*fade,1.);}`);this.mOut.uniforms.expo=G.exp}
+  c*=1.-r2*.72;c+=(h21(gl_FragCoord.xy+fract(uT)*61.)-.5)*.018*grain;gl_FragColor=vec4(c*fade,1.);}`);this.mOut.uniforms.expo=G.exp}
  // output size and internal size are separate, so quality can change without touching what is on screen
  size(w,h,s){this.w=w;this.h=h;for(const t of this.hist)t.setSize(w,h);this.fresh=true;[this.bl,this.up].forEach(a=>a.forEach((b,i)=>b.setSize(Math.max(2,w>>i+1),Math.max(2,h>>i+1))));this.scale(s)}
  scale(s){this.s=s;const w=Math.round(this.w*s),h=Math.round(this.h*s),k=this.Q.volDiv;this.iw=w;this.ih=h;this.main.setSize(w,h);this.comp.setSize(w,h);this.vol.setSize(w/k|0,h/k|0);this.vol2.setSize(w/k|0,h/k|0)}
