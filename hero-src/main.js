@@ -6,7 +6,7 @@ import {land} from './land.js';
 import {Post} from './post.js';
 /* camera: starts at the top verandah, pulls back over the pool, then up and out over the forest */
 const KEY=[ // pos, look
- [[-2.9,8.95,10.4],[5.6,8.3,5.6]],[[-8.6,10.3,12.6],[4.2,7.6,3.6]],[[-17,13.6,19.5],[1.2,6,.6]],[[-31,20.5,32],[1,6.8,-5]],[[-47,26.5,46],[3,8.4,-14]],[[-60,31,57],[5,14.6,-28]]];
+ [[2.5,8.95,12.7],[3.05,8.45,3]],[[.7,9.3,15.4],[3.7,8.3,4]],[[-5,11,20],[5.6,7.6,5]],[[-14.5,14,26.5],[5.4,6.8,3]],[[-25,17,33],[4.6,7.6,0]],[[-36.5,20,42],[4,9.6,-5]]];
 const P=new T.CatmullRomCurve3(KEY.map(k=>new T.Vector3(...k[0])),false,'centripetal'),L=new T.CatmullRomCurve3(KEY.map(k=>new T.Vector3(...k[1])),false,'centripetal');
 const TIERS={hi:{ter:260,msaa:4,ao:12,march:28,volDiv:2,shadow:4096,atlas:512,s0:5.2,s1:7.2,s2:9.5,s3:14,r0:62,r1:175,wall:46,under:420,grass:15000,bar:1,tile:1,dpr:1.75,cube:512},
  mid:{ter:200,msaa:2,ao:6,march:12,volDiv:3,shadow:3072,atlas:512,s0:5.8,s1:8.2,s2:11,s3:16.5,r0:46,r1:140,wall:40,under:300,grass:6000,bar:1,tile:1.12,dpr:1.1,cube:384},
@@ -22,8 +22,8 @@ export async function start(host,opt={}){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.3,6000);
  const sky=new T.Mesh(new T.SphereGeometry(4200,48,24),new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.999999;}',fragmentShader:SKY+'varying vec3 vD;void main(){gl_FragColor=vec4(sky(normalize(vD)),1.);}'}));sky.frustumCulled=false;sky.renderOrder=8;scene.add(sky);
  {const s=new T.Scene();s.add(sky);const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(s,0,1,5000).texture;scene.environmentIntensity=.62;scene.add(sky);pm.dispose()}
- const sun=new T.DirectionalLight(SUNC,7.2);sun.position.copy(SUN).multiplyScalar(160).add(new T.Vector3(0,4,2));sun.target.position.set(0,4,2);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-58;sc.right=58;sc.top=52;sc.bottom=-46;sc.near=40;sc.far=300;sun.shadow.mapSize.setScalar(Q.shadow);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2.4;scene.add(sun,sun.target);
- scene.add(new T.HemisphereLight(0x9fbce6,0x7a6d3c,1.7));
+ const sun=new T.DirectionalLight(SUNC,5.4);sun.position.copy(SUN).multiplyScalar(160).add(new T.Vector3(0,4,2));sun.target.position.set(0,4,2);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-58;sc.right=58;sc.top=52;sc.bottom=-46;sc.near=40;sc.far=300;sun.shadow.mapSize.setScalar(Q.shadow);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2.4;scene.add(sun,sun.target);
+ scene.add(new T.HemisphereLight(0x8ea6cf,0x6a5638,1.25));
  const res={atlas:atlas(Q.atlas)};res.atlas.anisotropy=mob?2:8;await tick();
  const H=property(scene,Q);await tick();
  const path=[];for(let i=0;i<=40;i++){const a=P.getPoint(i/40),b=L.getPoint(i/40);path.push({x:a.x,y:a.y,z:a.z,tx:b.x,ty:Math.min(b.y,1),tz:b.z})}
@@ -42,11 +42,11 @@ export async function start(host,opt={}){
  const size=()=>{const W=host.clientWidth,Hh=host.clientHeight;if(!W)return;w=W;h=Hh;R.setPixelRatio(dpr);R.setSize(W,Hh,false);post.size(Math.round(W*dpr),Math.round(Hh*dpr));cam.aspect=W/Hh};
  const pose=(t,time,mx=0,my=0,sy=0)=>{const a=cam.aspect,nar=a<.9;P.getPoint(t,cam.position);const l=L.getPoint(t);
   const o=ss(.86,1,t);cam.position.x+=Math.sin(time*.07)*5*o+mx*(.5+2.4*t);cam.position.z+=(Math.cos(time*.07)-1)*4*o;cam.position.y+=Math.sin(time*.11)*1.1*o+Math.sin(time*.6)*.03-my*(.25+1.2*t)+sy*9;
-  if(nar)cam.position.addScaledVector(new T.Vector3().subVectors(cam.position,l).normalize(),2+10*t);
-  cam.lookAt(l);cam.rotateZ(Math.sin(time*.23)*.0035);cam.fov=nar?lerp(46,57,t):lerp(44,43,ss(0,1,t))*(a<1.3?1.15:1);
+  if(nar)cam.position.addScaledVector(new T.Vector3().subVectors(cam.position,l).normalize(),.1+12*t);
+  cam.lookAt(l);cam.rotateZ(Math.sin(time*.23)*.0035);cam.fov=nar?lerp(46,57,t):lerp(50,40,ss(0,.6,t))*(a<1.3?1.15:1);
   // leave room for the headline: subject sits right on wide screens, high on phones
-  if(nar)cam.setViewOffset(w,h,w*lerp(0,.27,ss(.25,1,t)),h*lerp(.17,.11,t),w,h);else cam.setViewOffset(w,h,-w*lerp(.17,.015,t),h*.02,w,h);cam.updateMatrixWorld()};
- const draw=(t,time,...m)=>{U.uT.value=time;U.uLamp.value=lerp(1.25,1.0,t);post.G.exp.value=lerp(.90,1.10,t);R.info.reset();pose(t,time,...m);post.render(scene,cam)};
+  if(nar)cam.setViewOffset(w,h,w*lerp(0,.27,ss(.25,1,t)),h*lerp(.17,.11,t),w,h);else cam.setViewOffset(w,h,-w*lerp(.17,.10,t),h*.02,w,h);cam.updateMatrixWorld()};
+ const draw=(t,time,...m)=>{U.uT.value=time;U.uLamp.value=lerp(1.35,1.3,t);post.G.exp.value=lerp(1.02,1.2,ss(0,.5,t));post.mOut.uniforms.foc.value=cam.position.distanceTo(L.getPoint(t))*lerp(.8,1,t);post.mOut.uniforms.dof.value=lerp(1,.45,t);R.info.reset();pose(t,time,...m);post.render(scene,cam)};
  host.append(cv);size();draw(0,0);await fence(gl);draw(0,0);await fence(gl);
  const api={gpu,tier,draw,size,cv,R,info,scene,cam,tiles:H.tiles,calls:()=>({...R.info.render})};
  if(opt.manual)return api;

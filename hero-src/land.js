@@ -5,7 +5,7 @@ import {tree,farTree,leafMat,palm,shrub,helic,tuft} from './foliage.js';
 const FS=(x,z)=>[x*.62-z*.785,x*.785+z*.62];
 const XZ=(f,s)=>[f*.62+s*.785,-f*.785+s*.62];
 export const HILL=[250,-62];
-export function height(x,z){const dx=Math.max(-17.5-x,x-31,0),dz=Math.max(-13-z,z-(x>7?37:22),0),d=Math.hypot(dx,dz),[f,s]=FS(x,z);
+export function height(x,z){const dx=Math.max(-17.5-x,x-31,0),dz=Math.max(-13-z,z-22,0),d=Math.hypot(dx,dz),[f,s]=FS(x,z);
  let h=(fbm(x*.016+3,z*.016+8)-.47)*26*ss(20,110,d)+(fbm(x*.07,z*.07)-.5)*2.6;
  h+=13*ss(16,75,f)*(1-ss(90,150,f))-7*ss(95,190,f)*(1-ss(230,420,f))-.20*Math.max(0,-f-24)-.05*Math.max(0,-s-20)*(1-ss(80,200,f));
  const q=Math.hypot(f-HILL[0],(s-HILL[1])*.8);h+=62*Math.pow(ss(150,0,q),1.25);
@@ -41,23 +41,24 @@ export async function land(scene,Q,camPath,plants,R){
  const blocked=(x,z,y,rad)=>{for(const c of camPath){const d=Math.hypot(c.x-x,c.z-z);if(d<rad&&c.y<y+2.5)return true;
    // keep the line of sight from the camera to the house clear
    const ax=c.tx-c.x,az=c.tz-c.z,L=Math.hypot(ax,az),t=clamp(((x-c.x)*ax+(z-c.z)*az)/(L*L));if(t<1&&t>.05){const px=c.x+ax*t,pz=c.z+az*t,e=Math.hypot(px-x,pz-z),yy=lerp(c.y,c.ty,t);if(e<rad+3+t*17&&yy<y+1.5)return true}
-   if(c.y>20)for(const[gx,gz,gw]of[[17,29,11],[-9,13,13],[-14,4,9],[-4,18,12]]){const ax=gx-c.x,az=gz-c.z,L=Math.hypot(ax,az),t=clamp(((x-c.x)*ax+(z-c.z)*az)/(L*L));if(t<1&&t>.05&&Math.hypot(c.x+ax*t-x,c.z+az*t-z)<rad+t*gw&&lerp(c.y,3,t)<y+1)return true}}return false};
+   if(c.y>15)for(const[gx,gz,gw]of[[15,14,9],[-9,13,13],[-14,4,9],[-4,18,12]]){const ax=gx-c.x,az=gz-c.z,L=Math.hypot(ax,az),t=clamp(((x-c.x)*ax+(z-c.z)*az)/(L*L));if(t<1&&t>.05&&Math.hypot(c.x+ax*t-x,c.z+az*t-z)<rad+t*gw&&lerp(c.y,3,t)<y+1)return true}}return false};
  const near={rain:[[],[]],broad:[[],[],[]],tall:[[],[]]},mid={rain:[[],[]],broad:[[],[]]},far=[[],[],[]];
- const try1=(x,z)=>{const[f,s]=FS(x,z),pad=(x>-18.5&&x<21.5&&z>-14&&z<22.6)||(x>5&&x<31&&z>16&&z<39)||(Math.abs(z-19.4)<4.5&&x>-32&&x<40);if(pad)return;
+ const try1=(x,z)=>{const[f,s]=FS(x,z),pad=(x>-18.5&&x<21.5&&z>-14&&z<22.6)||(Math.abs(z-19.4)<4.5&&x>-32&&x<40);if(pad)return;
   const d=Math.hypot(x-2,z-2),y=height(x,z),hd=Math.hypot(f-HILL[0],(s-HILL[1])*.8);const bare=hd<92;if(bare&&r()>(hd<30?.16:.07))return;
   const tea=ss(.5,.58,fbm(x*.011+11,z*.011+11));if(f>80&&f<320&&tea>.5&&r()>.16)return;if(f>830&&f<900)return;
-  const kind=(tea>.5&&f>70)||r()<.24?'rain':(r()<.3?'tall':'broad'),sc=(.78+r()*.5)*(bare?.5:1),H=(kind==='rain'?20:kind==='tall'?19:12)*sc;if(d<160&&blocked(x,z,y+H,kind==='rain'?8.5:5.5)){for(let i=0;i<3;i++){const X=x+(r()-.5)*5,Z=z+(r()-.5)*5,s2=.2+r()*.17;if((X>-21&&X<24&&Z>-15&&Z<24)||(X>3&&X<33&&Z>15&&Z<41)||(Math.abs(Z-19.4)<6&&X>-34&&X<42))continue;mid.broad[r()<.5?0:1].push([X,height(X,Z)-1.1,Z,s2*1.3,r()*6.283,hue(),.8])}return}
+  const kind=(tea>.5&&f>70)||r()<.24?'rain':(r()<.3?'tall':'broad'),sc=(.78+r()*.5)*(bare?.5:1),H=(kind==='rain'?20:kind==='tall'?19:12)*sc;if(d<160&&blocked(x,z,y+H,kind==='rain'?8.5:5.5)){for(let i=0;i<3;i++){const X=x+(r()-.5)*5,Z=z+(r()-.5)*5,s2=.2+r()*.17;if((X>-21&&X<24&&Z>-15&&Z<24)||(Math.abs(Z-19.4)<6&&X>-34&&X<42))continue;mid.broad[r()<.5?0:1].push([X,height(X,Z)-1.1,Z,s2*1.3,r()*6.283,hue(),.8])}return}
   const e=[x,y-.3,z,sc,r()*6.283,hue(),.9+r()*.25];if(kind==='rain'){e[5][0]=.17+r()*.04;e[5][2]*=1.05}
   if(d<Q.r0){const A=near[kind];A[r()*A.length|0].push(e)}else if(d<Q.r1){const A=mid[kind==='rain'?'rain':'broad'];A[r()*A.length|0].push(e)}else far[kind==='rain'?2:r()<.5?0:1].push(e)};
  const ring=(a,b,st)=>{for(let x=-b;x<b;x+=st)for(let z=-b;z<b;z+=st){const X=x+(r()-.5)*st*.95,Z=z+(r()-.5)*st*.95,d=Math.hypot(X,Z);if(d<a||d>=b)continue;const[f,s]=FS(X,Z);if(f<-150||(d>120&&Math.abs(s)>f*.8+130))continue;try1(X,Z)}};
  ring(0,70,Q.s0);ring(70,190,Q.s1);ring(190,520,Q.s2);ring(520,840,Q.s3);
+ for(let i=0;i<Q.wall*.6;i++){const x=-34+r()*76,z=-25-r()*26;near.rain[r()*near.rain.length|0].push([x,height(x,z)-.5,z,.8+r()*.4,r()*6.28,[.17+r()*.03,.16,.62+r()*.2],1.12])}
  // tall dense wall right behind the pool, as in the reference
  for(let i=0;i<Q.wall;i++){const x=-22+r()*46,z=-15.5-r()*11,k=r()<.45?'tall':'broad';near[k][r()*near[k].length|0].push([x,height(x,z)-.5,z,.85+r()*.35,r()*6.28,hue(),1])}
  for(const[k,ar]of Object.entries(near))for(let i=0;i<ar.length;i++){const a=ar[i];await tick();const t=tree(k,21+i*7,0);inst(t.wood,k==='broad'?woodD:wood,a,{tint:false});inst(t.leaf,leaf,a)}
  for(const[k,ar]of Object.entries(mid))for(let i=0;i<ar.length;i++){const a=ar[i];await tick();const t=tree(k,51+i*7,1);inst(t.wood,wood,a,{tint:false});inst(t.leaf,leaf,a)}
  far.forEach((a,i)=>{const k=inst(farTree(3+i,i===2),leafFar,a,{cast:false});if(k)k.renderOrder=3});
  // palms
- {const a=palm(4,7.2),b=palm(9,3.2,14),A=[],B=[];for(const[x,z,s]of[[-4.8,-14.4,1],[-1.2,-15.6,1.12],[-19.6,-9,1.05],[-20.5,3,.9],[23,-3,1.1],[2.2,-12.4,.85],[-23,-16,1.2],[25,9,1]])A.push([x,height(x,z)-.4,z,s,r()*6,[.22,.4,.82],1]);for(const[x,z,s]of[[-14.4,1.6,.7],[-9.2,1.2,.6],[2.4,14.6,.8],[-19,-2,.9],[6.6,24.4,.7],[-15,13.6,.75]])B.push([x,0,z,s,r()*6,[.2,.45,.9],1]);
+ {const a=palm(4,7.2),b=palm(9,3.2,14),A=[],B=[];for(const[x,z,s]of[[-4.8,-14.4,1],[-1.2,-15.6,1.12],[-19.6,-9,1.05],[-20.5,3,.9],[23,-3,1.1],[2.2,-12.4,.85],[-23,-16,1.2],[25,9,1]])A.push([x,height(x,z)-.4,z,s,r()*6,[.22,.4,.82],1]);for(const[x,z,s]of[[-14.4,1.6,.7],[-9.2,1.2,.6],[2.4,14.6,.8],[-19,-2,.9],[-15,13.6,.75]])B.push([x,0,z,s,r()*6,[.2,.45,.9],1]);
   for(const[t,l]of[[a,A],[b,B]]){inst(t.wood,wood,l,{tint:false});inst(t.leaf,leaf,l)}}
  // frangipani: two in pots, one in the bed
  {const a=tree('plum',3,0),b=tree('plum',8,0),h=[.24,.12,.98],w=new T.MeshLambertMaterial({color:0xa09282,vertexColors:true});for(const[t,l]of[[a,[[-14.2,4.45,-1.6,1.12,.4,h,1]]],[b,[[-1.9,4.45,-1.9,1.12,2.2,h,1],[-9.9,.05,11.2,1.15,4,h,1]]]]){inst(t.wood,w,l,{tint:false});inst(t.leaf,leaf,l)}}
@@ -67,7 +68,8 @@ export async function land(scene,Q,camPath,plants,R){
   for(let i=0;i<34;i++){const a=r()*6.283,q=Math.sqrt(r())*2.2;put(-10+Math.cos(a)*q*1.15,10.7+Math.sin(a)*q,.6+r()*.5,r()<.16)}
   for(let i=0;i<70;i++)put(-.6+r()*20,15.95+r()*.6,.7+r()*.5,r()<.05);for(let i=0;i<60;i++)put(-15.2+r()*16,.5+r()*.9,.7+r()*.4,0);for(let i=0;i<24;i++)put(.2+r()*1.3,2.5+r()*10,.8+r()*.6,r()<.2);
   for(let i=0;i<16;i++)H.push([-.2+i*1.15,.1,14.55+r()*.35,.95+r()*.3,r()*6,[.22+r()*.03,.4,.86],1]);for(let i=0;i<14;i++){const x=-15.2+r()*1,z=4+r()*11;H.push([x,.1,z,.6+r()*.3,r()*6,[.23,.4,.8],1])}
-  for(let i=0;i<Q.under;i++){const a=r()*6.283,d=17+Math.sqrt(r())*45,x=Math.cos(a)*d-2,z=Math.sin(a)*d+2;if((x>-18&&x<21&&z>-13&&z<23)||(x>5&&x<31&&z>16&&z<39)||(Math.abs(z-19.4)<3.6&&x<40&&x>-32))continue;(r()<.3?H:r()<.5?A:B).push([x,height(x,z)-.1,z,1.2+r()*1.7,r()*6,[.23+r()*.06,.3,.5+r()*.25],1])}
+  for(let i=0;i<Q.under;i++){const a=r()*6.283,d=17+Math.sqrt(r())*45,x=Math.cos(a)*d-2,z=Math.sin(a)*d+2;if((x>-18&&x<21&&z>-13&&z<23)||(Math.abs(z-19.4)<3.6&&x<40&&x>-32))continue;(r()<.3?H:r()<.5?A:B).push([x,height(x,z)-.1,z,1.2+r()*1.7,r()*6,[.23+r()*.06,.3,.5+r()*.25],1])}
+  for(const[x,z]of[[-15,12.6],[-14.2,13.6],[-15.2,9]])for(let k=0;k<3;k++)A.push([x,.3+k*.5,z,1.7,r()*6,g(),1]);
   for(const p of plants)(p[5]?D:r()<.55?A:B).push([p[0],p[1],p[2],p[3],p[4],p[5]?[.96,.5,.6]:g(),1]);
   inst(s1,leaf,A);inst(s2,leaf,B);inst(s1,leaf,D);inst(hl,leaf,H)}
  // lawn
