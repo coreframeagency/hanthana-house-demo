@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {rng,clamp,lerp,ss,fbm,vn,NOISE,U} from './util.js';
+import {rng,clamp,lerp,ss,fbm,vn,NOISE,CLOUD,U} from './util.js';
 import {tree,farTree,leafMat,palm,shrub,helic,tuft} from './foliage.js';
 // f runs away from the end of the flight, s runs across it
 const FS=(x,z)=>[x*.62-z*.785,x*.785+z*.62];
@@ -19,8 +19,8 @@ export async function land(scene,Q,camPath,plants,R){
  const N=Q.ter,g=new T.PlaneGeometry(2,2,N,N).rotateX(-Math.PI/2),p=g.attributes.position;const wp=v=>Math.sign(v)*(Math.abs(v)*90+Math.pow(Math.abs(v),3.6)*2900);
  for(let i=0;i<p.count;i++){const f=wp(p.getX(i))+300*Math.abs(p.getX(i)),s=wp(p.getZ(i));const[x,z]=XZ(f,s);p.setXYZ(i,x,height(x,z),z)}g.index.array.reverse&&0;g.computeVertexNormals();
  {const n=g.attributes.normal;let up=0;for(let i=0;i<n.count;i+=97)up+=n.getY(i);if(up<0){const a=g.index.array;for(let i=0;i<a.length;i+=3){const t=a[i];a[i]=a[i+1];a[i+1]=t}g.computeVertexNormals()}}
- const m=new T.MeshLambertMaterial({color:0xffffff});m.customProgramCacheKey=()=>'land';m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying vec3 vW;\n'+NOISE+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ const m=new T.MeshLambertMaterial({color:0xffffff});m.customProgramCacheKey=()=>'land';m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+  s.fragmentShader='varying vec3 vW;uniform float uT;\n'+NOISE+CLOUD+s.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse*=cs(vW.xz);').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   {vec3 wn=inverseTransformDirection(normal,viewMatrix);vec2 p=vW.xz;float f=p.x*.62-p.y*.785,s=p.x*.785+p.y*.62,n=fb(p*.05),n2=fb(p*.6),n3=fb(p*.012+3.);
   vec3 c=mix(vec3(.030,.050,.014),vec3(.075,.105,.026),n2);
   // unbroken canopy in the distance
@@ -33,11 +33,13 @@ export async function land(scene,Q,camPath,plants,R){
   diffuseColor.rgb=c;}`)};
  const M=new T.Mesh(g,m);M.receiveShadow=true;M.renderOrder=4;scene.add(M);
  /* vegetation */
- const leaf=leafMat(R.atlas,{msaa:Q.msaa>0}),leafFar=leafMat(R.atlas,{msaa:Q.msaa>0,sway:.3,trans:1.1});
+ const leaf=leafMat(R.atlas,{msaa:false}),leafFar=leafMat(R.atlas,{msaa:false,sway:.35,trans:1.1});
  const wood=new T.MeshLambertMaterial({color:0x9a8a74,vertexColors:true}),woodD=new T.MeshLambertMaterial({color:0x5b4a38,vertexColors:true});
  const C=new T.Color(),mt=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),V=new T.Vector3(),W=new T.Vector3(),r=rng(5);
- const eye=[-46,44],inst=(geo,mat,a,{cast=true,recv=true,tint=true,cull=false}={})=>{if(!a.length)return;a.sort((p,q)=>Math.hypot(p[0]-eye[0],p[2]-eye[1])-Math.hypot(q[0]-eye[0],q[2]-eye[1]));const k=new T.InstancedMesh(geo,mat,a.length);a.forEach((e,i)=>{q.setFromAxisAngle(up,e[4]);k.setMatrixAt(i,mt.compose(V.set(e[0],e[1],e[2]),q,W.set(e[3],e[3]*(e[6]||1),e[3])));if(tint)k.setColorAt(i,C.setHSL(e[5][0],e[5][1],e[5][2]))});k.castShadow=cast;k.receiveShadow=recv;k.frustumCulled=cull;scene.add(k);return k};
- const hue=()=>[.15+r()*.08,.10+r()*.22,.66+r()*.24];
+ // drop anything the flight never looks at
+ const seen=e=>{if(Math.hypot(e[0],e[2])<58)return true;for(const c of camPath){const ax=c.tx-c.x,az=c.tz-c.z,x=e[0]-c.x,z=e[2]-c.z,d=Math.hypot(x,z);if(d<14||Math.acos(clamp((ax*x+az*z)/(d*Math.hypot(ax,az)),-1,1))<1.03+11/d)return true}return false};
+ const eye=[-46,44],inst=(geo,mat,a,{cast=true,recv=true,tint=true,cull=false}={})=>{a=a.filter(seen);if(!a.length)return;a.sort((p,q)=>Math.hypot(p[0]-eye[0],p[2]-eye[1])-Math.hypot(q[0]-eye[0],q[2]-eye[1]));const k=new T.InstancedMesh(geo,mat,a.length);a.forEach((e,i)=>{q.setFromAxisAngle(up,e[4]);k.setMatrixAt(i,mt.compose(V.set(e[0],e[1],e[2]),q,W.set(e[3],e[3]*(e[6]||1),e[3])));if(tint)k.setColorAt(i,C.setHSL(e[5][0],e[5][1],e[5][2]))});k.castShadow=cast;k.receiveShadow=recv;k.frustumCulled=cull;scene.add(k);return k};
+ const hue=()=>{const k=r();return k<.05?[.055+r()*.035,.30+r()*.18,.60+r()*.12]:k<.13?[.155+r()*.03,.34+r()*.14,.74+r()*.12]:[.15+r()*.085,.10+r()*.24,.60+r()*.30]};
  const blocked=(x,z,y,rad)=>{for(const c of camPath){const d=Math.hypot(c.x-x,c.z-z);if(d<rad&&c.y<y+2.5)return true;
    // keep the line of sight from the camera to the house clear
    const ax=c.tx-c.x,az=c.tz-c.z,L=Math.hypot(ax,az),t=clamp(((x-c.x)*ax+(z-c.z)*az)/(L*L));if(t<1&&t>.05){const px=c.x+ax*t,pz=c.z+az*t,e=Math.hypot(px-x,pz-z),yy=lerp(c.y,c.ty,t);if(e<rad+3+t*17&&yy<y+1.5)return true}

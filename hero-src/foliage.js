@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {rng,clamp,lerp,ss,U} from './util.js';
+import {rng,clamp,lerp,ss,U,NOISE,CLOUD} from './util.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 /* ---------- leaf atlas, drawn once ---------- */
 export function atlas(S){
@@ -28,24 +28,30 @@ const cellUV=(k,u,v)=>[((k%4)+.012+u*.976)/4,((1-(k>>2))+.012+v*.976)/2];
 /* ---------- translucent foliage material ---------- */
 export function leafMat(map,{trans=.9,msaa=true,sway=1}={}){
  const m=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:msaa?.28:.42,alphaToCoverage:msaa});
- m.customProgramCacheKey=()=>['leaf',!!map,trans,sway,msaa].join();m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.uniforms.uSun=U.uSun;
-  s.vertexShader='uniform float uT;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ m.customProgramCacheKey=()=>['leaf',!!map,trans,sway,msaa].join();m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.uniforms.uSun=U.uSun;s.uniforms.uF=U.uF;
+  s.vertexShader='uniform float uT;varying vec3 vW;varying float vCS;\n'+NOISE+CLOUD+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
-   vec2 ip=instanceMatrix[3].xz;float sw=${sway.toFixed(2)}*.0055*max(position.y,0.);
+   vec2 ip=instanceMatrix[3].xz;// gusts travel across the canopy as a wave
+   float gu=.45+1.25*smoothstep(.35,.8,vn(ip*.024-vec2(uT*.34,uT*.10)));float sw=${sway.toFixed(2)}*.0072*gu*max(position.y,0.);
    transformed.x+=sw*(sin(uT*.8+ip.x*.13+ip.y*.09)+.5*sin(uT*1.9+ip.y*.3));transformed.z+=sw*.7*sin(uT*.7+ip.x*.2);
-   transformed.y+=.018*sin(uT*2.6+position.x*3.+position.z*2.7+ip.x);
+   transformed.x+=sw*1.1*gu;transformed.y+=.020*gu*sin(uT*2.9+position.x*3.+position.z*2.7+ip.x);transformed.z+=.016*gu*sin(uT*3.7+position.y*3.1+position.x*2.+ip.y);
   #endif`).replace('#include <project_vertex>',`#include <project_vertex>
   vec4 wp=vec4(transformed,1.);
   #ifdef USE_INSTANCING
    wp=instanceMatrix*wp;
   #endif
-  vW=(modelMatrix*wp).xyz;`);
-  s.fragmentShader='uniform vec3 uSun;varying vec3 vW;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
-  .replace('#include <alphatest_fragment>',map?`vec2 tx=vMapUv*vec2(textureSize(map,0));float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));diffuseColor.a*=1.+lod*.17;
+  vW=(modelMatrix*wp).xyz;vCS=cs(vW.xz);`);
+  s.fragmentShader='uniform vec3 uSun;uniform float uF;varying vec3 vW;varying float vCS;\n'+NOISE+s.fragmentShader.replace('#include <map_fragment>',map?'vec4 mc=texture2D(map,vMapUv,-1.6);diffuseColor*=mc;':'#include <map_fragment>').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+  .replace('#include <alphatest_fragment>',map?`vec2 tx=vMapUv*vec2(textureSize(map,0));float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));diffuseColor.a*=1.+max(0.,lod-1.6)*.17;
+   // leaf-scale breakup that survives distance: clumps, gaps and lit tips
+   {float dv=length(vW-cameraPosition),fr=dv<45.?8.5:dv<110.?4.6:2.3;vec2 q=vec2(vW.x+vW.y*.63,vW.z-vW.y*.71)*fr;float n=vn(q),n2=vn(q*2.7+5.);float k=smoothstep(9.,24.,dv);
+    diffuseColor.a*=mix(1.,smoothstep(.10,.42,n*.6+n2*.4)*1.12,k);diffuseColor.rgb*=mix(1.,.42+1.05*(n*.55+n2*.45),k);}diffuseColor.a+=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+uF*.618034)-.5)*.42*smoothstep(0.,.25,diffuseColor.a);
    #include <alphatest_fragment>`:'')
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    vec3 Vw=normalize(vW-cameraPosition);float back=pow(max(dot(Vw,uSun),0.),3.),wrap=max(0.,.5-.5*dot(inverseTransformDirection(normal,viewMatrix),uSun));
-   reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.05,1.25,.42)*(back*1.5+wrap*.34)*${trans.toFixed(2)};`)};
+   reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.05,1.25,.42)*(back*1.5+wrap*.34)*${trans.toFixed(2)};
+   {vec3 wn=inverseTransformDirection(normal,viewMatrix),hv=normalize(uSun-Vw);float gl=pow(max(dot(wn,hv),0.),14.)*smoothstep(.12,.5,vColor.r);reflectedLight.directDiffuse+=directLight.color*vec3(.9,1.,.95)*gl*.022;}
+   reflectedLight.directDiffuse*=vCS;reflectedLight.indirectDiffuse*=mix(.8,1.,vCS);`)};
  return m}
 
 /* ---------- space colonization ---------- */

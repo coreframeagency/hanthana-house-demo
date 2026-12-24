@@ -10,14 +10,18 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
 vec2 vor(vec2 p){vec2 n=floor(p),f=fract(p);float a=9.,b=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),o=vec2(h21(n+g),h21(n+g+7.7));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(b-a,h21(floor(p+.5)));}
 `;
+// cloud shadows sliding over the forest, kept off the house
+export const CLOUD=`
+float cs(vec2 p){float n=vn(p*.0105+vec2(uT*.021,uT*.012))*.66+vn(p*.031-vec2(uT*.018,-uT*.03))*.34;return mix(1.,mix(.42,1.2,smoothstep(.34,.60,n)),smoothstep(26.,60.,length(p-vec2(0.,4.))));}
+`;
 export const SUN=new T.Vector3(-.90,.335,.30).normalize();
 export const SUNC=new T.Color(1,.62,.32);
 // shared by every shader
-export const U={uT:{value:0},uSun:{value:SUN},uLamp:{value:1},uG:{value:null},uCube:{value:null},uShM:{value:new T.Matrix4()},uSh:{value:null}};
+export const U={uT:{value:0},uF:{value:0},uSun:{value:SUN},uLamp:{value:1},uG:{value:null},uCube:{value:null},uShM:{value:new T.Matrix4()},uSh:{value:null}};
 export const SKY=NOISE+`
 uniform vec3 uSun;uniform float uT;
 vec3 sky(vec3 d){float y=max(d.y,0.),s=max(dot(d,uSun),0.);
- vec3 c=mix(vec3(1.0,.70,.46),vec3(.40,.50,.70),smoothstep(0.,.22,y));c=mix(c,vec3(.13,.22,.42),smoothstep(.15,.85,y));
+ vec3 c=mix(vec3(1.0,.70,.46),vec3(.37,.52,.78),smoothstep(0.,.22,y));c=mix(c,vec3(.13,.22,.42),smoothstep(.15,.85,y));
  c+=vec3(1.,.55,.25)*(pow(s,5.)*.35+pow(s,40.)*.8+pow(s,900.)*14.);
  if(d.y>.015){vec2 p=d.xz/(d.y+.12);p.x*=.7;float w=uT*.004;
   float a=fb(p*1.1+w),b=fb(p*vec2(9.,13.)+a*3.+w),e=smoothstep(.32,.62,a);
