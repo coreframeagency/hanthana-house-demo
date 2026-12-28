@@ -7,7 +7,7 @@ import {Post} from './post.js';
 import {Life} from './birds.js';
 /* camera: starts at the top verandah, pulls back over the pool, then up and out over the forest */
 const KEY=[ // pos, look
- [[2.5,8.95,12.7],[3.05,8.45,3]],[[.7,9.3,15.4],[3.7,8.3,4]],[[-5,11,20],[5.6,7.6,5]],[[-14.5,14,26.5],[5.4,6.8,3]],[[-25,17,33],[4.6,7.6,0]],[[-37,20.6,42.5],[4,10.8,-6]]];
+ [[2.5,8.95,12.7],[3.05,8.45,3]],[[.7,9.3,15.4],[3.7,8.3,4]],[[-5,11,20],[5.6,7.6,5]],[[-14.5,14,26.5],[5.4,6.8,3]],[[-25,17,33],[4.6,7.6,0]],[[-36,20.2,41.5],[4.5,11.6,-6]]];
 const P=new T.CatmullRomCurve3(KEY.map(k=>new T.Vector3(...k[0])),false,'centripetal'),L=new T.CatmullRomCurve3(KEY.map(k=>new T.Vector3(...k[1])),false,'centripetal');
 const TIERS={film:{ter:300,ao:16,march:36,volDiv:2,shadow:4096,atlas:1024,s0:4.9,s1:6.6,s2:8.6,s3:12.5,r0:84,r1:200,wall:52,under:560,grass:26000,bar:1,tile:1,dpr:1,cube:512},
  hi:{ter:260,msaa:4,ao:12,march:28,volDiv:2,shadow:4096,atlas:512,s0:5.2,s1:7.2,s2:9.5,s3:14,r0:62,r1:175,wall:46,under:420,grass:15000,bar:1,tile:1,dpr:1.75,cube:512},
@@ -25,7 +25,7 @@ export async function start(host,opt={}){
  const sky=new T.Mesh(new T.SphereGeometry(4200,48,24),new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.999999;}',fragmentShader:SKY+'varying vec3 vD;void main(){gl_FragColor=vec4(sky(normalize(vD)),1.);}'}));sky.frustumCulled=false;sky.renderOrder=8;scene.add(sky);
  {const s=new T.Scene();s.add(sky);const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(s,0,1,5000).texture;scene.environmentIntensity=.62;scene.add(sky);pm.dispose()}
  const sun=new T.DirectionalLight(SUNC,5.4);sun.position.copy(SUN).multiplyScalar(160).add(new T.Vector3(0,4,2));sun.target.position.set(0,4,2);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-58;sc.right=58;sc.top=52;sc.bottom=-46;sc.near=40;sc.far=300;sun.shadow.mapSize.setScalar(Q.shadow);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2.4;scene.add(sun,sun.target);
- scene.add(new T.HemisphereLight(0x8ea6cf,0x6a5638,1.25));
+ scene.add(new T.HemisphereLight(0xa3b6d6,0x7a6a44,1.75));
  const res={atlas:atlas(Q.atlas)};res.atlas.anisotropy=mob?2:8;await tick();
  const H=property(scene,Q);await tick();
  const path=[];for(let i=0;i<=40;i++){const a=P.getPoint(i/40),b=L.getPoint(i/40);path.push({x:a.x,y:a.y,z:a.z,tx:b.x,ty:Math.min(b.y,1),tz:b.z})}
@@ -49,9 +49,9 @@ export async function start(host,opt={}){
   cam.lookAt(l);cam.rotateZ(Math.sin(opt.loop?ph*2:time*.23)*.0035);cam.fov=nar?lerp(46,57,t):lerp(50,41.5,ss(0,.7,t))*(a<1.3?1.15:1);
   // leave room for the headline: subject sits right on wide screens, high on phones
   if(nar)cam.setViewOffset(w,h,w*lerp(0,.27,ss(.25,1,t)),h*lerp(.17,.11,t),w,h);else cam.setViewOffset(w,h,-w*lerp(.17,.10,t),h*.02,w,h);cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert()};
- const draw=(t,time,...m)=>{U.uT.value=time;U.uLamp.value=lerp(1.35,1.3,t);post.G.exp.value=lerp(1.02,1.2,ss(0,.5,t));post.mTaa.uniforms.foc.value=cam.position.distanceTo(L.getPoint(t))*lerp(.8,1,t);post.mTaa.uniforms.dof.value=lerp(1,.45,t);R.info.reset();pose(t,time,...m);life.update(time);post.render(scene,cam,life)};
+ const draw=(t,time,...m)=>{U.uT.value=time;U.uLamp.value=lerp(1.35,1.3,t);post.G.exp.value=lerp(1.08,1.26,ss(0,.5,t));post.mTaa.uniforms.foc.value=cam.position.distanceTo(L.getPoint(t))*lerp(.8,1,t);post.mTaa.uniforms.dof.value=lerp(1,.16,t);R.info.reset();pose(t,time,...m);life.update(time);post.render(scene,cam,life)};
  host.append(cv);size();draw(0,0);await fence(gl);draw(0,0);await fence(gl);
- const api={film:el=>{const k=clamp(el/21);draw(k<1?at(EASE(k)):1,el)},gpu,tier,draw,size,cv,R,info,scene,cam,tiles:H.tiles,calls:()=>({...R.info.render})};
+ const api={film:(el,hold)=>{const k=clamp(el/21);draw(k<1&&!hold?at(EASE(k)):1,el)},gpu,tier,draw,size,cv,R,info,scene,cam,tiles:H.tiles,calls:()=>({...R.info.render})};
  if(opt.manual)return api;
  let run=false;const DUR=opt.dur||21,still=matchMedia('(prefers-reduced-motion:reduce)').matches,px=new Uint8Array(4),fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
  // choose the quality before anything is shown, then leave it alone during the flight

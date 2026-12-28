@@ -44,8 +44,9 @@ export function leafMat(map,{trans=.9,msaa=true,sway=1}={}){
   s.fragmentShader='uniform vec3 uSun;uniform float uF;varying vec3 vW;varying float vCS;\n'+NOISE+s.fragmentShader.replace('#include <map_fragment>',map?'vec4 mc=texture2D(map,vMapUv,-1.6);diffuseColor*=mc;':'#include <map_fragment>').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
   .replace('#include <alphatest_fragment>',map?`vec2 tx=vMapUv*vec2(textureSize(map,0));float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));diffuseColor.a*=1.+max(0.,lod-1.6)*.17;
    // leaf-scale breakup that survives distance: clumps, gaps and lit tips
-   {float dv=length(vW-cameraPosition),fr=dv<45.?8.5:dv<110.?4.6:2.3;vec2 q=vec2(vW.x+vW.y*.63,vW.z-vW.y*.71)*fr;float n=vn(q),n2=vn(q*2.7+5.);float k=smoothstep(9.,24.,dv);
-    diffuseColor.a*=mix(1.,smoothstep(.10,.42,n*.6+n2*.4)*1.12,k);diffuseColor.rgb*=mix(1.,.42+1.05*(n*.55+n2*.45),k);}diffuseColor.a+=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+uF*.618034)-.5)*.42*smoothstep(0.,.25,diffuseColor.a);
+   {float dv=length(vW-cameraPosition),k=smoothstep(8.,20.,dv);if(k>0.){float fr=dv<30.?7.:dv<62.?4.6:dv<120.?2.7:1.5;vec2 q=vec2(vW.x+vW.y*.63,vW.z-vW.y*.71);float an=6.283*h21(floor(q*.8)+3.);q=mat2(cos(an),sin(an),-sin(an),cos(an))*q*vec2(1.5,.72)*fr;
+     vec2 ip=floor(q),fp=fract(q),id=ip;float a1=9.,b1=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j),o=vec2(h21(ip+g),h21(ip+g+7.7));float d=length(g+o-fp);if(d<a1){b1=a1;a1=d;id=ip+g;}else if(d<b1)b1=d;}
+     float e=b1-a1,h=h21(id+.5),md=smoothstep(.55,.0,a1);diffuseColor.a*=mix(1.,smoothstep(.03,.17,e+.10*h)*1.35*step(.10,h),k);diffuseColor.rgb*=mix(1.,(.62+.92*h)*(.84+.44*md),k);}}diffuseColor.a+=(fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+uF*.618034)-.5)*.42*smoothstep(0.,.25,diffuseColor.a);
    #include <alphatest_fragment>`:'')
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
    vec3 Vw=normalize(vW-cameraPosition);float back=pow(max(dot(Vw,uSun),0.),3.),wrap=max(0.,.5-.5*dot(inverseTransformDirection(normal,viewMatrix),uSun));

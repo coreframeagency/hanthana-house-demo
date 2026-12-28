@@ -1,0 +1,77 @@
+from kit import *
+import kit
+def shell(W,D,H,doors,col,panel=False,view='v_hill',roof=True,slope=0,sidewin=None,opens=0,vz=(-10,17.5),uoff=0):
+    """doors=[(x0,x1,leaves)]"""
+    box(-.3,W+.3,-.3,D+.22,-.1,0,'floor',0);top=H+slope*D+.3 if slope else H
+    wallx(D,-.22,W+.22,max(top,H+.3),[(a,b,0,2.52) for a,b,_ in doors]);box(-.22,W+.22,-.22,0,0,top,'wall',0);box(W,W+.22,0,D,0,top,'wall',0)
+    # head wall, with its high side window if the room has one
+    if sidewin:
+        a,b,z0,z1=sidewin;box(-.22,0,0,a,0,top,'wall',0);box(-.22,0,b,D,0,top,'wall',0);box(-.22,0,a,b,0,z0,'wall',0);box(-.22,0,a,b,z1,top,'wall',0)
+        f=.07
+        for p in((a,a+f,z0,z1),(b-f,b,z0,z1)):box(-.16,-.04,*p,'frame')
+        for p in((a,b,z0,z0+f),(a,b,z1-f,z1)):box(-.16,-.02,*p,'framex')
+        box(-.1,-.095,a+f,b-f,z0+f,z1-f,'glass',0);light(a,b,z0,z1,-.4,60,along='y')
+        zb=z0+(z1-z0)*.55
+        for i in range(int((z1-zb)/.022)):box(-.03,-.005,a+.03,b-.03,z1-.02-i*.022,z1-.004-i*.022,'blind',0,rot=(0,.5,0))
+        kit.M.pop('bd',None)
+    else:box(-.22,0,0,D,0,top,'wall',0)
+    if slope:
+        L=D+.5;n=int(L/.16)
+        for i in range(n):
+            y=D+.2-i*.16;z=H+(D-y)*slope;y2=y-.156;box(-.25,W+.25,(y+y2)/2-.078,(y+y2)/2+.078,0,.02,'plank',.003).location=(W/2,(y+y2)/2,z+.078*slope+.1)
+            _c=bpy.context.scene.collection.objects[-1];_c.rotation_euler=(-math.atan(slope),0,0)
+        for i in range(int(W/.62)+1):x=.2+i*.62;beam((x,D+.2,H-.2*slope+.03),(x,-.2,H+(D+.2)*slope+.03),.05,.1,'rafter')
+        box(-.3,W+.3,-.3,D+.3,top+.4,top+.5,'wall',0)
+    else:box(-.3,W+.3,-.3,D+.22,H,H+.15,'wall',0)
+    skirting(W,D,[(a,b) for a,b,_ in doors])
+    for k,(a,b,n) in enumerate(doors):door_unit(a,b,D,2.5,n,panel,opens if k==0 else 0);light(a-.2,b+.2,.1,2.5,D+.34,95)
+    rod(doors[0][0]-.38,min(W-.05,doors[-1][1]+.38),D,2.62)
+    for k,(a,b,_) in enumerate(doors):
+        w=.42;curtain(max(.03,a-.3),a+w-.3+.12,D,2.6,col,0,k*2.);curtain(b-.12-.12,min(W-.04,b+.3),D,2.6,col,1,k*2.+1)
+    balcony(W,D,roof=roof,z=H);backdrop(view,W,D,vz[0],vz[1],uoff=uoff);world()
+    wickerchair(doors[-1][1]-.2,D+1.0,-2.2) if roof else None
+def peak():
+    W,D,H=4.7,7.4,2.95
+    shell(W,D,H,[(1.0,3.5,3)],'cur_blue',sidewin=(.55,1.5,1.05,2.5))
+    box(-.1,W+.1,2.9,3.25,H-.32,H+.02,'conc',.006)
+    sofa(.05,.35,2.75);rug(1.15,2.6,1.35,3.1);ctable(1.95,2.05)
+    bed(5.0,1.85,'cu_rust','thr_green');nightstand(.03,3.72);sconce(3.75,on=True);sconce(6.25);acunit(3.95,2.35)
+    desk(W,4.3,6.7,'dark');mirror(W,5.3,6.35,1.08,1.72,'dark');traykit(W-.26,4.95,.79);kettle(W-.24,5.55,.79);vase(W-.2,6.2,.79);plates(W-.001,5.02,1.2);picture(W,2.9,3.6,1.55,2.05,-1)
+    pdoor(W,.35,1.25,-1);armchair(3.7,6.75,pi*.5+.5,'dark');fan(2.7,5.0,2.62,H);ceil_light(1.7,1.6,H);ceil_light(3.2,6.3,H)
+    return dict(cams=[(3.75,.75,1.5),(3.35,3.75,1.5),(2.9,6.6,1.5)],W=W,D=D,yaw=[-28,-35,-150])
+def family():
+    W,D,H=5.0,7.8,2.95
+    shell(W,D,H,[(.8,2.5,2),(3.15,4.25,1)],'cur_blue')
+    box(-.1,W+.1,2.35,2.62,H-.25,H+.02,'wall',.004)
+    sofa(.05,.25,2.35,1.45);bed(3.6,1.8,'cu_red','thr_orange');bed(6.0,1.8,'cu_red','thr_orange');nightstand(.03,4.8);sconce(3.15,on=True);sconce(5.6);acunit(4.8,2.35)
+    desk(W,4.0,6.4,'teak');mirror(W,5.2,6.3,1.05,1.65);kettle(W-.25,5.0,.79);traykit(W-.26,4.4,.79);plates(W-.001,5.0,1.2);wardrobe(W,2.75,3.9);pdoor(W,1.5,2.4,-1);box(4.05,4.35,.35,.65,0,H,'conc',.008)
+    armchair(4.0,6.75,2.4,'teak');fan(3.0,4.8,2.6,H);ceil_light(3.6,3.3,H);ceil_light(3.6,6.3,H)
+    return dict(cams=[(2.75,.8,1.5),(3.3,3.9,1.5),(3.2,7.0,1.5)],W=W,D=D,yaw=[-14,-40,-160])
+def triple():
+    W,D,H=4.9,6.6,2.95
+    shell(W,D,H,[(.75,2.45,2),(3.0,4.1,1)],'cur_teal',view='v_trees',vz=(-8,11.7))
+    bed(2.3,1.8,'cu_yel','thr_turq',False,cu2='cu_org');bed(4.75,1.25,'cu_yel','thr_turq',False);nightstand(.03,3.65);sconce(1.9,on=True);sconce(4.3);acunit(3.4,2.4)
+    box(0,.02,4.55,5.05,1.95,2.5,'framex',.004)
+    for i in range(22):box(.015,.035,4.58,5.02,1.98+i*.023,1.994+i*.023,'blind',0)
+    armchair(2.95,2.0,pi+.35);armchair(3.0,4.3,pi+.2);wardrobe(W,3.0,4.3);desk(W,4.7,6.1,'teak',.48);mirror(W,5.0,5.8,1.05,1.65);kettle(W-.24,5.1,.79);traykit(W-.25,5.6,.79);pdoor(W,.6,1.5,-1);fan(2.6,3.5,2.6,H);ceil_light(3.5,2.2,H);ceil_light(3.5,5.2,H)
+    return dict(cams=[(3.5,.75,1.5),(3.75,3.0,1.5),(2.9,5.85,1.5)],W=W,D=D,yaw=[-28,-62,-150])
+def double():
+    W,D,H=4.7,5.2,2.95
+    shell(W,D,H,[(.9,2.5,2),(3.05,4.1,1)],'cur_pat',True,'v_trees',False,.34,vz=(-8,11.7))
+    bed(2.75,1.85,'cu_blue','thr_orange');nightstand(.03,1.45);nightstand(.03,4.05);sconce(1.5);sconce(4.0);plates(.001,1.2,1.2,3,1)
+    wtable(W-.32,4.05);kettle(W-.3,4.25,.755);traykit(W-.32,3.85,.755);mirror(W,3.4,4.3,1.12,1.95,'dark');armchair(W-.55,2.55,-.35);tv(W,1.75,1.75);pdoor(W,.35,1.2,-1);wardrobe_y(1.0,2.3)
+    fan(2.6,2.6,2.85,2.95+.34*2.6);lathe(3.3,3.9,2.35,[(.045,0),(.05,.02),(.05,.2),(.03,.22),(.004,.23),(.004,.95)],'lampoff',18)
+    return dict(cams=[(3.75,.75,1.5),(3.3,2.6,1.5),(2.9,4.5,1.5)],W=W,D=D,yaw=[-38,-50,-140])
+def wardrobe_y(x0,x1,h=2.0):   # wardrobe on the entry wall
+    box(x0,x1,0,.55,.08,h,'darkz',.004);box(x0-.03,x1+.03,0,.58,h,h+.06,'dark',.012);m=(x0+x1)/2
+    for a,b in((x0+.02,m-.004),(m+.004,x1-.02)):
+        s=.08;box(a,a+s,.55,.572,.12,h-.03,'darkz',.004);box(b-s,b,.55,.572,.12,h-.03,'darkz',.004)
+        for z0,z1 in((.12,.22),(.98,1.08),(h-.13,h-.03)):box(a+s,b-s,.55,.572,z0,z1,'dark',.004)
+        for z0,z1 in((.25,.95),(1.11,h-.16)):box(a+s+.025,b-s-.025,.55,.564,z0,z1,'darkz',.01)
+def twin():
+    W,D,H=5.0,6.2,2.95
+    shell(W,D,H,[(.75,2.35,2),(3.0,4.1,1)],'cur_pat',True,'v_trees',True,vz=(-8,11.7),uoff=.12)
+    bed(2.1,1.45,'cu_dark','thr_mag');bed(4.4,1.45,'cu_dark','thr_mag');nightstand(.03,3.25);nightstand(.03,1.0);sconce(1.05,on=True);sconce(3.25);plates(.001,.75,1.2,2,1)
+    wardrobe(W,1.6,3.1,2.0,.5);wtable(W-.32,5.0);kettle(W-.3,5.2,.755);traykit(W-.32,4.8,.755);mirror(W,4.5,5.3,1.12,1.95,'dark');armchair(W-.55,3.75,-.3);pdoor(W,.4,1.25,-1);acunit(3.25,2.4);fan(2.8,3.25,2.6,H);ceil_light(3.6,2.0,H);ceil_light(3.6,4.8,H)
+    return dict(cams=[(3.8,.75,1.5),(3.35,3.25,1.5),(3.0,5.45,1.5)],W=W,D=D,yaw=[-28,-50,-150])
+ROOMS=dict(peak=peak,peakfamily=family,foresttriple=triple,forestdouble=double,foresttwin=twin)
