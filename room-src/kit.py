@@ -92,7 +92,12 @@ def suede():
     m,t,b=nt('suede');v=geo(t);n=N(t,'ShaderNodeTexNoise',i_Scale=9,i_Detail=9,i_Roughness=.7);t.links.new(v,n.inputs['Vector']);t.links.new(ramp(t,n.outputs[0],[(.3,(78,62,54)),(.52,(100,82,72)),(.72,(122,102,90))]),b.inputs['Base Color']);b.inputs['Roughness'].default_value=.8;b.inputs['Sheen Weight'].default_value=.6;bump(t,b,n.outputs[0],.15);return m
 def wicker():
     m,t,b=nt('wicker');b.inputs['Base Color'].default_value=rgb((48,46,48));b.inputs['Roughness'].default_value=.5;v=coord(t,(1,1,1));w=N(t,'ShaderNodeTexBrick',i_Scale=38);t.links.new(v,w.inputs['Vector']);bump(t,b,w.outputs['Fac'],.8,.01);return m
-MAKE=dict(floor=floor,wall=wall,conc=conc,suede=suede,glass=glass,wicker=wicker,net=net(.16),netd=net(.4),
+def leafm(c,c2):
+    def f():
+        m,t,b=nt('leafm');g_=N(t,'ShaderNodeNewGeometry');col=ramp(t,g_.outputs['Random Per Island'],[(.0,c),(.6,c2),(1,tuple(min(255,int(v*1.25)) for v in c2))]);t.links.new(col,b.inputs['Base Color']);b.inputs['Roughness'].default_value=.6;b.inputs['Specular IOR Level'].default_value=.18
+        o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL');tr=N(t,'ShaderNodeBsdfTranslucent');t.links.new(col,tr.inputs[0]);x=N(t,'ShaderNodeMixShader');x.inputs[0].default_value=.4;t.links.new(b.outputs[0],x.inputs[1]);t.links.new(tr.outputs[0],x.inputs[2]);t.links.new(x.outputs[0],o.inputs[0]);return m
+    return f
+MAKE=dict(leafa=leafm((34,58,26),(74,104,44)),leafb=leafm((40,66,30),(96,124,52)),leafc=leafm((28,50,28),(62,92,46)),under=plain((26,38,20),.95),curt=cloth((92,102,118),.85,.2),floor=floor,wall=wall,conc=conc,suede=suede,glass=glass,wicker=wicker,net=net(.16),netd=net(.4),
  bed=wood((104,58,40),(52,26,18),.34),teak=wood((186,104,42),(122,58,20),.28),teakz=wood((186,104,42),(122,58,20),.28,2),dark=wood((84,46,32),(38,20,14),.32),darkz=wood((84,46,32),(38,20,14),.32,2),frame=wood((142,72,42),(84,38,22),.33,2),framex=wood((142,72,42),(84,38,22),.33,0),
  plank=wood((172,98,48),(112,54,24),.42,0),rafter=wood((96,52,30),(54,28,16),.45,1),
  sheet=cloth((240,240,240),.8,.25),pillow=cloth((243,243,243),.8,.3),cur_blue=cloth((74,84,104),.85,.3,.22),cur_teal=cloth((62,92,98),.85,.3,.22),cur_pat=tex('cur_pat','png',.85,.25),blind=cloth((190,136,62),.6,.1,.35),
@@ -328,7 +333,7 @@ def wickerchair(x,y,rot=0):
     def f(u,v):
         a=pi*.15+u*pi*1.7+rot;h=.34+.42*v*(.55+.45*cos((u-.5)*pi*1.2)**2);r=.3+.05*v;return (x+cos(a)*r,y+sin(a)*r,h if v>0 else .02)
     surf(f,40,8,'wicker');lathe(x,y,.02,[(.28,0),(.29,.33),(.27,.38)],'wicker',28)
-def balcony(W,D,dep=1.5,roof=True,z=2.95):
+def balcony(W,D,dep=1.75,roof=True,z=2.95):
     a=D+.22;box(-3,W+3,a,a+dep,-.16,-.02,'conc',0);e=a+dep-.1
     for i in range(6):
         x=-2.4+i*2.0;box(x-.1,x+.1,e-.1,e+.1,-.1,1.02,'post',.012);lathe(x,e,1.02,[(.1,0),(.02,.07)],'post',4,True)
@@ -338,9 +343,28 @@ def balcony(W,D,dep=1.5,roof=True,z=2.95):
     else:
         for i in range(12):x=-2.8+i*.9;beam((x,a,z+.02),(x,a+dep+.5,z-.55),.06,.12,'rafter')
         o=beam((W/2,a,z+.1),(W/2,a+dep+.5,z-.47),W+6,.02,'plank')
-def backdrop(img,W,D,z0,h,arc=2.4,R=34,gain=1.7,uoff=0):
-    m,t,b=nt('bd');t.nodes.remove(b);o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL');i=N(t,'ShaderNodeTexImage');i.image=bpy.data.images.load(T+img+'.jpg');i.extension='EXTEND';u=N(t,'ShaderNodeTexCoord');t.links.new(u.outputs['UV'],i.inputs[0]);e=N(t,'ShaderNodeEmission');e.inputs[1].default_value=gain;t.links.new(i.outputs[0],e.inputs[0]);t.links.new(e.outputs[0],o.inputs[0]);m.cycles.emission_sampling='NONE';M['bd']=m
+def backdrop(img,W,D,z0,h,arc=3.05,R=34,gain=1.7,uoff=0):
+    m,t,b=nt('bd');t.nodes.remove(b);o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL');i=N(t,'ShaderNodeTexImage');i.image=bpy.data.images.load(T+img+'.jpg');i.extension='EXTEND';u=N(t,'ShaderNodeTexCoord');t.links.new(u.outputs['UV'],i.inputs[0]);e=N(t,'ShaderNodeEmission');e.inputs[1].default_value=gain;t.links.new(i.outputs[0],e.inputs[0]);t.links.new(e.outputs[0],o.inputs[0]);m.cycles.emission_sampling='NONE';M['bd']=m;global BD;BD=e
     ob=surf(lambda u,v:(W/2+R*sin((u-.5)*arc),D-6+R*cos((u-.5)*arc),z0+h*v),60,2,'bd',uv=lambda u,v:(u+uoff,v));ob.visible_shadow=False;ob.visible_diffuse=False;return ob
+def rtable(x,y):
+    lathe(x,y,0,[(.02,0),(.17,.0),(.17,.02),(.03,.04),(.025,.46),(.25,.47),(.26,.485),(.26,.5),(.02,.505)],'dark',32)
+    for q in(-.09,.1):lathe(x+q,y+q*.4,.505,[(.055,0),(.06,.008),(.02,.01)],'pillow',20);lathe(x+q,y+q*.4,.513,[(.022,0),(.034,.02),(.038,.06),(.035,.06),(.03,.02),(.0,.012)],'pillow',20)
+def canopy(W,D):
+    '''tree tops just below the balcony, so looking down shows garden and not the edge of the photo'''
+    rnd=random.Random(3);src=[]
+    for s in range(5):
+        b=bmesh.new();blobs=[(rnd.uniform(-1.5,1.5),rnd.uniform(-1.5,1.5),rnd.uniform(-.5,.9),rnd.uniform(.8,1.35)) for _ in range(9)]
+        for i in range(5200):
+            cx,cy,cz,R=blobs[i%9];a=rnd.uniform(0,2*pi);u=rnd.uniform(-.55,1);h=(1-u*u)**.5;q=R*rnd.uniform(.72,1.05);p=Vector((cx+cos(a)*h*q,cy+sin(a)*h*q,cz+u*q*.8));n=Vector((cos(a)*h,sin(a)*h,u+.5)).normalized();n=(n+Vector((rnd.gauss(0,.45),rnd.gauss(0,.45),rnd.gauss(0,.45)))).normalized()
+            t=n.cross(Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(0,1)))).normalized();w=n.cross(t);l=rnd.uniform(.07,.13);e=l*.34
+            v=[b.verts.new(p-t*l),b.verts.new(p+w*e-t*l*.1-n*.008),b.verts.new(p+t*l-n*.02),b.verts.new(p-w*e-t*l*.1-n*.008)];b.faces.new(v)
+        me=bpy.data.meshes.new('can');b.to_mesh(me);b.free();me.materials.append(mat(('leafa','leafb','leafc')[s%3]));src.append(me)
+    y0=D+3.6;x=-26
+    for i in range(230):
+        d=rnd.random()**.75*24;a=rnd.uniform(-1.42,1.42);px=W/2+sin(a)*(3+d);py=y0+cos(a)*d
+        if py<y0:continue
+        o=bpy.data.objects.new('can',src[rnd.randrange(5)]);_c.objects.link(o);r_=math.hypot(px-W/2,py-D);o.location=(px,py,-6.3-.12*r_+rnd.uniform(-1.2,1.0));o.rotation_euler=(rnd.uniform(-.2,.2),rnd.uniform(-.2,.2),rnd.uniform(0,6.28));o.scale=[rnd.uniform(.95,1.75)]*3
+    box(-34,W+34,D+1.9,D+34,-9.6,-9.4,'under',0)
 def light(x0,x1,z0,z1,y,power,col=(.97,.975,1),along='x'):
     l=bpy.data.lights.new('sky','AREA');l.shape='RECTANGLE';l.size=abs(x1-x0);l.size_y=z1-z0;l.energy=power*abs(x1-x0)*(z1-z0);l.color=col;l.spread=math.radians(165);o=bpy.data.objects.new('sky',l);_c.objects.link(o)
     if along=='x':o.location=((x0+x1)/2,y,(z0+z1)/2);o.rotation_euler=(-pi/2+.18,0,0)

@@ -193,7 +193,7 @@ export function property(scene,Qx){
  for(const[x,z,a,c]of[[-4.1,1.12,11.2,.22],[-9.62,-3.4,.22,9.2]])K.box('plaster',x,(DP-.3)/2-.5,z,a,DP+.9,c,{c:.95});K.box('plaster',-4.6,(DP-.3)/2-.5,-8.5,10.2,DP+.9,.2,{c:.85});
  K.box('plaster',-.75,(UP-.3)/2-.5,1.1,4.5,UP+.7,.2,{c:.95});K.box('concrete',(P.x0+P.x1)/2,DP-1.75,(P.z0+P.z1)/2,P.x1-P.x0+.6,.25,P.z1-P.z0+.6);
  for(let i=0;i<4;i++)K.box('terrace',P.x1-.7,DP-.3-i*.22,P.z1-.2-i*.34,1.2,.06,.34,{c:.7});
- rail(-3,1,1.5,1,UP,'metal');rail(-3,1,-3,-2.2,UP,'metal');rail(-9.5,1,-3,1,DP,'metal');rail(-9.5,1,-9.5,-8.4,DP,'metal');rail(-3.1,-9.9,-1.2,-9.9,DP,'metal');rail(-9.5,-8.4,-3.2,-8.4,DP,'metal');
+ rail(-3,1.05,-.35,1.05,UP,'metal');rail(1.05,1.05,1.5,1.05,UP,'metal');rail(-3,1,-3,-2.2,UP,'metal');rail(-9.5,1,-3,1,DP,'metal');rail(-9.5,1,-9.5,-8.4,DP,'metal');rail(-3.1,-9.9,-1.2,-9.9,DP,'metal');rail(-9.5,-8.4,-3.2,-8.4,DP,'metal');
  for(const x of[-7.6,-4.4])light(x,.55,1.35,.8,.5);for(const z of[-6,-1.5])light(-9.95,.55,z,.8,.5);
  // lean-to and flat-roofed store behind the house
  K.box('sheetroof',1.3,5.7,-5.6,3.9,.07,3.2,{rz:.05});for(const z of[-7,-4.2])K.box('metal',-.5,4,z,.09,3.4,.09);
@@ -206,7 +206,9 @@ export function property(scene,Qx){
  for(const[x,z,y]of[[-9,.4,DP],[-2.4,.4,UP]])K.put('pot',potG,x,y+.4,z,1.05,.8,1.05);
  // paved forecourt with a planted edge to the lane
  {const sh=new T.Shape();[[-9.8,1.2],[1.6,1.2],[1.6,12.2],[-2.2,11.6],[-9.8,7.6]].forEach((p,i)=>i?sh.lineTo(p[0],-p[1]):sh.moveTo(p[0],-p[1]));const m=new T.Mesh(new T.ShapeGeometry(sh).rotateX(-Math.PI/2),mat('paver'));m.position.y=.06;m.receiveShadow=true;scene.add(m)}
- for(let i=0;i<9;i++)K.box('concrete',2.3-i*.02,.12+i*.24,6.9-i*.3,1.0,.24,.32,{c:1.1});                  // stair up to the verandah
+ // outside stair: starts on the paving, lands flush on the upper terrace, solid below, rail on the open side
+ {const n=18,r=(UP-.06)/n,g=.29,x0=-.35,x1=1.05,z1=1.2+n*g;for(let i=0;i<n;i++){const h=r*(i+1),z=z1-(i+.5)*g;K.box('concrete',(x0+x1)/2,.06+h/2-.02,z,x1-x0,h-.04,g,{c:1.05});K.box('terrace',(x0+x1)/2,.06+h-.02,z+.012,x1-x0+.06,.04,g+.03)}
+  const a=Math.atan2(UP-.06,n*g),L=Math.hypot(UP-.06,n*g);for(const x of[x0,x1]){for(const h of[.5,.95])K.box('metal',x,.06+(UP-.06)/2+h,1.2+n*g/2,.045,.045,L,{rx:a});for(let i=0;i<=6;i++){const t=i/6;K.box('metal',x,.06+(UP-.06)*(1-t)+.47,1.2+n*g*t,.05,.95,.05)}}}
  K.box('rubble',-9.95,.35,4.4,.34,1.5,6.6);K.box('concrete',-9.95,1.13,4.4,.42,.08,6.7,{c:1.2});
  for(const[x,z]of[[-9.95,7.9]]){K.box('plaster',x,1.0,z,.7,2.3,.7);K.box('plaster',x,2.2,z,.86,.1,.86);K.box('metal',x,2.3,z,.32,.05,.32);K.box('metal',x,2.78,z,.34,.06,.34);for(const a of[-.13,.13])for(const b of[-.13,.13])K.box('metal',x+a,2.54,z+b,.025,.46,.025);light(x,2.54,z,1.4,1.2)}
  {const n=9;for(let i=0;i<n;i++){const t=i/(n-1),x=lerp(-6.2,1.3,t),z=lerp(9.0,12.2,t);K.box('metal',x,.55,z,.07,1,.07)}for(const h of[.35,.95])K.box('metal',-2.45,h,10.6,8.15,.05,.05,{ry:-Math.atan2(3.2,7.5)})}

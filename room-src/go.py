@@ -10,6 +10,8 @@ EXP=.3
 def build(name):
     kit.reset();r=rooms.ROOMS[name]();kit.sun(SUN[name][0],SUN[name][1],SUN[name][2]);return r
 SUN=dict(peak=(.5,.6,30),peakfamily=(-.4,.58,36),foresttriple=(.45,.6,42),forestdouble=(.4,.45,42),foresttwin=(.5,.58,42))
+def look(k):
+    out=k==2;bpy.context.scene.view_settings.exposure=-.72 if out else EXP;kit.BD.inputs[1].default_value=2.25 if out else 1.35
 def cam(loc,yaw,pitch=0,fov=78,pano=False):
     d=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',d);bpy.context.scene.collection.objects.link(o);o.location=loc;o.rotation_euler=(math.pi/2+math.radians(pitch),0,-math.radians(yaw));d.clip_start=.03;d.clip_end=300
     if pano:d.type='PANO';d.panorama_type='EQUIRECTANGULAR'
@@ -18,4 +20,4 @@ def cam(loc,yaw,pitch=0,fov=78,pano=False):
 if __name__=='__main__':
     a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
     name=a[0];k=int(a[1]);w=int(a[2]);spp=int(a[3]);t=time.time();r=build(name);s=setup(spp);print('built',round(time.time()-t,1),len(bpy.data.objects))
-    cam(r['cams'][k],r['yaw'][k],-6);s.render.resolution_x=w;s.render.resolution_y=int(w*.66);s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=90;s.render.filepath=f'/tmp/rt_{name}_{k}.jpg';bpy.ops.render.render(write_still=True);print('done',round(time.time()-t,1))
+    look(k);cam(r['cams'][k],r['yaw'][k],-6);s.render.resolution_x=w;s.render.resolution_y=int(w*.66);s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=90;s.render.filepath=f'/tmp/rt_{name}_{k}.jpg';bpy.ops.render.render(write_still=True);print('done',round(time.time()-t,1))
