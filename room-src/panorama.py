@@ -22,8 +22,8 @@ def land(a,k,ref,rk):
     return cv2.cvtColor(np.clip(x,0,255).astype('uint8'),cv2.COLOR_LAB2BGR).astype(np.float32)
 KC,KL,KR=skymask(C),skymask(L),skymask(R)
 x=lab(L);b=((x[...,2]<131)&(x[...,0]>95)).astype('uint8');b[1290:]=0;f=((x[...,2]<131)&(x[...,0]>140)).astype('uint8');f[:1200]=0;f[1620:]=0;b|=f;KL|=cv2.morphologyEx(b,cv2.MORPH_OPEN,np.ones((9,9),np.uint8));KL[:900]=1
-nz=cv2.resize(np.random.default_rng(2).random((14,60)).astype(np.float32),(C.shape[1],H),interpolation=cv2.INTER_CUBIC)+.6*cv2.resize(np.random.default_rng(5).random((90,420)).astype(np.float32),(C.shape[1],H),interpolation=cv2.INTER_CUBIC)
-g_=(np.arange(C.shape[1])/C.shape[1]-.86)/.10;KC[(np.arange(H)[:,None]<1080+360*np.clip(g_,0,1)[None,:]+230*(nz-.8))&(g_[None,:]>0)]=1
+nz=cv2.resize(np.random.default_rng(2).random((6,150)).astype(np.float32),(C.shape[1],H),interpolation=cv2.INTER_CUBIC)+.6*cv2.resize(np.random.default_rng(5).random((90,420)).astype(np.float32),(C.shape[1],H),interpolation=cv2.INTER_CUBIC)
+g_=(np.arange(C.shape[1])/C.shape[1]-.80)/.15;KC[(np.arange(H)[:,None]<1010+470*np.clip(g_,0,1)[None,:]**1.1+46*(nz-.8))&(g_[None,:]>0)]=1
 # keep the white stupa on the ridge
 RY=lambda f:1500-.70*H+f*H
 rw=R.shape[1];q=np.array([(.4735,.622),(.4745,.583),(.482,.563),(.493,.552),(.4985,.535),(.5005,.507),(.5025,.535),(.508,.552),(.519,.563),(.5265,.583),(.5275,.622)]);cv2.fillPoly(KR,[np.array([[u*rw,RY(v)] for u,v in q],np.int32)],0)
