@@ -27,7 +27,7 @@ function program(){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o
  gl.bindAttribLocation(pg,0,'p');gl.bindAttribLocation(pg,1,'t');gl.linkProgram(pg);gl.useProgram(pg);U={};for(const k of'macnruf')U[k]=gl.getUniformLocation(pg,k);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  const I=[];for(let j=0;j<G-1;j++)for(let i=0;i<G-1;i++){const q=j*G+i;I.push(q,q+1,q+G,q+1,q+G+1,q+G)}ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);qb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,qb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,1,3,2]),gl.STATIC_DRAW);}
 const fov=()=>cv.clientWidth/cv.clientHeight<.8?1.33:1.12;
-const V='4',mem=new Map(),blob=u=>{if(!mem.has(u))mem.set(u,fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.blob()}).catch(e=>{mem.delete(u);throw e}));return mem.get(u)};
+const V='5',mem=new Map(),blob=u=>{if(!mem.has(u))mem.set(u,fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.blob()}).catch(e=>{mem.delete(u);throw e}));return mem.get(u)};
 const pic=async b=>{if(self.createImageBitmap)try{return await createImageBitmap(b)}catch(e){}const i=new Image;i.src=URL.createObjectURL(b);await i.decode();URL.revokeObjectURL(i.src);return i};
 const url=(id,k,x)=>`rooms3d/${id}${k}${x}?v=${V}`,rest=()=>new Promise(r=>setTimeout(r,0));
 export function warm(r,full){blob(url(r.id,r.k[0],'_s.webp')).catch(()=>{});if(full)for(const f of order(r.yaw[0]).slice(0,3))blob(url(r.id,r.k[0],`_${F[f][0]}.webp`)).catch(()=>{})}
@@ -58,7 +58,8 @@ const spot=c=>({c,vb:[],tx:[],w:[],ready:false,cube:F.map(f=>{const b=gl.createB
 async function begin(){const r=room,tk=++token,h=el.querySelector('.hint');drop();stops=r.cams.map(spot);idle=true;yaw=ty=r.yaw[0]*Math.PI/180;pit=tp=-.08;ui();
  el.classList.remove('on');h.textContent='Opening the room';h.classList.remove('off');gl.clearColor(.106,.102,.09,1);gl.clear(gl.COLOR_BUFFER_BIT);
  const show=()=>{if(tk!==token||el.classList.contains('on'))return;el.classList.add('on');h.textContent='Drag to look around';setTimeout(()=>tk===token&&h.classList.add('off'),3800);last=performance.now();raf=requestAnimationFrame(frame)},push=()=>{if(tk===token&&goal!==cur&&!walk)go(goal)};
- try{await quick(stops[0],r.id,r.k[0],tk);show();
+ const slow=setTimeout(()=>{if(tk===token&&!stops[0]?.ready)h.textContent='This room is taking longer than usual. Close it and try again.'},25000);
+ try{await quick(stops[0],r.id,r.k[0],tk);clearTimeout(slow);show();
   const S=stops,rest_=(async()=>{for(let i=1;i<r.k.length;i++){await quick(S[i],r.id,r.k[i],tk);if(tk!==token)return}for(let i=0;i<r.k.length;i++){await shape(S[i],r.id,r.k[i],tk);if(tk!==token)return;push()}})();
   await sharp(S[0],r.id,r.k[0],r.yaw[0],tk);await rest_;for(let i=1;i<r.k.length&&tk===token;i++)await sharp(S[i],r.id,r.k[i],r.yaw[i],tk)}
  catch(e){if(tk===token&&!stops[0]?.ready)h.textContent='The room view could not load. Close it and try again.'}}
