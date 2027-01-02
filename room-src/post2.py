@@ -9,6 +9,11 @@ for ok in sorted(glob.glob(S+'*.ok')):
     n=os.path.basename(ok)[:-3]
     if os.path.exists(O+n+'.v2') and '-f' not in sys.argv:continue
     I={k:cv2.imread(f'{S}{n}_{k}.png').astype(np.float32) for k in F};t=0
+    if n.endswith('2'):   # above the photo of the hills the plain sky shows through; carry the photo's own sky colour up
+        top=np.array((212,212,211),np.float32)
+        for q in I:
+            if q=='d':continue
+            m=(np.abs(I[q]-np.array((192,188,185),np.float32)).max(2)<4).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5),np.uint8));m=cv2.dilate(m,np.ones((5,5),np.uint8)).astype(np.float32);m=cv2.GaussianBlur(m,(0,0),1.5)[...,None];I[q]=I[q]*(1-m)+top*m
     for k,(R,U,W) in F.items():
         N=1024   # power of two: older phones refuse anything else
         g=(np.arange(N)+.5)/N*2-1;u,v=np.meshgrid(g,-g);R,U,W=map(np.array,(R,U,W));d=u[...,None]*R+v[...,None]*U+W;out=np.zeros((N,N,3),np.float32);ws=np.zeros((N,N,1),np.float32)
