@@ -3,11 +3,11 @@ sys.path.insert(0,'/home/claude/rm')
 import bpy,go,kit
 from jobs import JOBS
 from mathutils import Vector
-F=dict(f=(0,0),r=(90,0),b=(180,0),l=(270,0),u=(0,90),d=(0,-90));O='/home/claude/rm/depth2/';os.makedirs(O,exist_ok=True);last=None;CAMS={};G=129;H=(G-1)/2
+F=dict(f=(0,0),r=(90,0),b=(180,0),l=(270,0),u=(0,90),d=(0,-90));O='/home/claude/rm/depth2/';os.makedirs(O,exist_ok=True);last=None;import json;CAMS=json.load(open('/home/claude/rm/cams.json'));G=129;H=(G-1)/2
 for name,k in JOBS:
     if last!=name:r=go.build(name);s=bpy.context.scene;last=name
     t=time.time();loc=Vector(r['cams'][k]);CAMS[name]=dict(cams=[[round(v,3) for v in c] for c in r['cams']],yaw=r['yaw']);D=[]
-    if k!=2:continue
+    if os.path.exists(f'{O}{name}{k}.bin'):continue
     for f,(y,p) in F.items():
         o=go.cam(loc,y,p,90);bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();m=o.matrix_world.to_3x3()
         for j in range(G):

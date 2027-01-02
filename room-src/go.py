@@ -9,7 +9,7 @@ def setup(spp):
 EXP=.3
 def build(name):
     kit.reset();r=rooms.ROOMS[name]();kit.sun(SUN[name][0],SUN[name][1],SUN[name][2]);return r
-SUN=dict(peak=(.5,.6,30),peakfamily=(-.4,.58,36),foresttriple=(.45,.6,42),forestdouble=(.4,.45,42),foresttwin=(.5,.58,42))
+SUN=dict(peaktwo=(.5,.55,32),deluxe=(-.35,.55,36),superior6=(.4,.45,42),superior8=(.45,.55,40),peak=(.5,.6,30),peakfamily=(-.4,.58,36),foresttriple=(.45,.6,42),forestdouble=(.4,.45,42),foresttwin=(.5,.58,42))
 def look(k):
     out=k==2;bpy.context.scene.view_settings.exposure=-.72 if out else EXP;kit.BD.inputs[1].default_value=2.25 if out else 1.35
 def cam(loc,yaw,pitch=0,fov=78,pano=False):

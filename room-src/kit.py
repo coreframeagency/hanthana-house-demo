@@ -97,11 +97,11 @@ def leafm(c,c2):
         m,t,b=nt('leafm');g_=N(t,'ShaderNodeNewGeometry');col=ramp(t,g_.outputs['Random Per Island'],[(.0,c),(.6,c2),(1,tuple(min(255,int(v*1.25)) for v in c2))]);t.links.new(col,b.inputs['Base Color']);b.inputs['Roughness'].default_value=.6;b.inputs['Specular IOR Level'].default_value=.18
         o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL');tr=N(t,'ShaderNodeBsdfTranslucent');t.links.new(col,tr.inputs[0]);x=N(t,'ShaderNodeMixShader');x.inputs[0].default_value=.4;t.links.new(b.outputs[0],x.inputs[1]);t.links.new(tr.outputs[0],x.inputs[2]);t.links.new(x.outputs[0],o.inputs[0]);return m
     return f
-MAKE=dict(leafa=leafm((34,58,26),(74,104,44)),leafb=leafm((40,66,30),(96,124,52)),leafc=leafm((28,50,28),(62,92,46)),under=plain((26,38,20),.95),curt=cloth((92,102,118),.85,.2),floor=floor,wall=wall,conc=conc,suede=suede,glass=glass,wicker=wicker,net=net(.16),netd=net(.4),
+MAKE=dict(walnut=wood((92,48,36),(48,24,18),.3),leafa=leafm((34,58,26),(74,104,44)),leafb=leafm((40,66,30),(96,124,52)),leafc=leafm((28,50,28),(62,92,46)),under=plain((26,38,20),.95),curt=cloth((92,102,118),.85,.2),floor=floor,wall=wall,conc=conc,suede=suede,glass=glass,wicker=wicker,net=net(.16),netd=net(.4),
  bed=wood((104,58,40),(52,26,18),.34),teak=wood((186,104,42),(122,58,20),.28),teakz=wood((186,104,42),(122,58,20),.28,2),dark=wood((84,46,32),(38,20,14),.32),darkz=wood((84,46,32),(38,20,14),.32,2),frame=wood((142,72,42),(84,38,22),.33,2),framex=wood((142,72,42),(84,38,22),.33,0),
- plank=wood((172,98,48),(112,54,24),.42,0),rafter=wood((96,52,30),(54,28,16),.45,1),
+ plank2=wood((172,98,48),(112,54,24),.42,1),plank=wood((172,98,48),(112,54,24),.42,0),rafter=wood((96,52,30),(54,28,16),.45,1),
  sheet=cloth((240,240,240),.8,.25),pillow=cloth((243,243,243),.8,.3),cur_blue=cloth((74,84,104),.85,.3,.22),cur_teal=cloth((62,92,98),.85,.3,.22),cur_pat=tex('cur_pat','png',.85,.25),blind=cloth((190,136,62),.6,.1,.35),
- thr_orange=tex('thr_orange'),thr_green=tex('thr_green'),thr_turq=tex('thr_turq'),thr_mag=tex('thr_mag'),cu_red=tex('cu_red'),cu_rust=tex('cu_rust'),cu_blue=tex('cu_blue'),cu_dark=tex('cu_dark'),cu_yel=cloth((232,160,28)),cu_org=cloth((232,98,40)),
+ thr_orange=tex('thr_orange'),thr_green=tex('thr_green'),thr_turq=tex('thr_turq'),thr_mag=tex('thr_mag'),cu_red=tex('cu_red'),cu_rust=tex('cu_rust'),cu_blue=tex('cu_blue'),cu_dark=tex('cu_dark'),cu_lat=tex('cu_lat'),cu_sq=tex('cu_sq'),cane=tex('cane','png',.6),cu_teal=cloth((34,132,122)),cu_yel=cloth((232,160,28)),cu_org=cloth((232,98,40)),
  white=plain((236,236,234),.4),black=plain((22,22,24),.42),iron=plain((26,28,30),.45,.6),steel=plain((190,192,196),.2,1),ac=plain((226,228,228),.35),mirror=plain((235,240,240),.02,1),rug=cloth((176,160,136),.95,.2),screen=plain((10,10,12),.12),leaf=cloth((52,92,44),.45,0,.3),water=plain((214,228,230),.08),post=plain((232,232,228),.7),lamp=emit((255,214,160),2.5),lampoff=plain((244,240,232),.4),tray=wood((132,78,44),(86,46,24),.45),paper=plain((210,214,212),.7),picture=plain((58,92,96),.5))
 # ---------- geometry ----------
 def add(name,me,mt,smooth=False):
@@ -109,8 +109,11 @@ def add(name,me,mt,smooth=False):
     if smooth:
         for p in me.polygons:p.use_smooth=True
     return o
+_j=0
 def box(x0,x1,y0,y1,z0,z1,mt,bev=.006,seg=2,rot=None):
     b=bmesh.new();bmesh.ops.create_cube(b,size=1);c=Vector(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2));s=(abs(x1-x0),abs(y1-y0),abs(z1-z0))
+    if mt in('frame','framex'):   # crossing frame pieces must never share a face, or the renderer shows black there
+        global _j;_j=(_j+1)%11;s=tuple(v-.0006*_j-.0002 for v in s)
     bmesh.ops.scale(b,vec=s,verts=b.verts)
     if bev and min(s)>bev*2.2:bmesh.ops.bevel(b,geom=b.edges[:],offset=bev,segments=seg,affect='EDGES',profile=.5)
     me=bpy.data.meshes.new('b');b.to_mesh(me);b.free();o=add('box',me,mt,bev>.012);o.location=c
@@ -374,3 +377,38 @@ def sun(az,el,strength,ang=1.2,col=(1,.93,.82)):
     l=bpy.data.lights.new('sun','SUN');l.energy=strength;l.angle=math.radians(ang);l.color=col;o=bpy.data.objects.new('sun',l);_c.objects.link(o);d=Vector((cos(el)*sin(az),-cos(el)*cos(az),-sin(el)));o.rotation_mode='QUATERNION';o.rotation_quaternion=d.to_track_quat('-Z','Y')
 def world(c=(.86,.9,1),s=1.1):
     w=bpy.data.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;b=next(n for n in w.node_tree.nodes if n.type=='BACKGROUND');b.inputs[0].default_value=(*c,1);b.inputs[1].default_value=s
+
+from mathutils import Matrix
+def mirror_y(y,x0,x1,z0,z1,mt='dark'):   # mirror on a wall that faces +y
+    t=.07;a,b=y+.001,y+.03
+    for p in((x0,x1,z0,z0+t),(x0,x1,z1-t,z1)):box(p[0],p[1],a,b,p[2],p[3],mt)
+    for p in((x0,x0+t),(x1-t,x1)):box(*p,a,b,z0+t,z1-t,mt)
+    box(x0+t,x1-t,y+.012,y+.016,z0+t,z1-t,'mirror',0)
+def stool(x,y):
+    box(x-.24,x+.24,y-.2,y+.2,.38,.42,'teak',.008);box(x-.2,x+.2,y-.16,y+.16,.3,.38,'teak',.004)
+    for a in(-.19,.19):
+        for b in(-.15,.15):box(x+a-.02,x+a+.02,y+b-.02,y+b+.02,0,.38,'teak',.004)
+def place(P,cx,cy,rot):
+    for o in P:o.matrix_world=Matrix.Translation((cx,cy,0))@Matrix.Rotation(rot,4,'Z')@(o.matrix_basis.copy())
+def dchair(cx,cy,rot,mt='dark',arms=False):   # plain ladder-back dining chair, faces -x at rot 0
+    P=[];w=.21
+    for s in(-1,1):
+        P.append(beam((-.2,s*w,0),(-.2,s*w,.44 if not arms else .66),.036,.036,mt));P.append(beam((.2,s*w,0),(.19,s*w,.45),.036,.036,mt));P.append(beam((.19,s*w,.44),(.27,s*w,.95),.036,.032,mt));P.append(box(-.2,.2,s*w-.012,s*w+.012,.36,.42,mt))
+        if arms:P.append(beam((-.24,s*w,.66),(.24,s*w,.66),.055,.026,mt,.008))
+    P.append(box(-.23,.22,-w-.02,w+.02,.43,.46,mt,.008))
+    for i in range(5):t=.16+i*.19;P.append(box(.19+.08*t-.009,.19+.08*t+.009,-w,w,.45+.5*t-.025,.45+.5*t+.03,mt,.004,rot=(0,.155,0)))
+    place(P,cx,cy,rot)
+def rocker(cx,cy,rot,mt='dark'):   # old cane rocking chair
+    P=[];w=.27
+    for s in(-1,1):
+        pts=[(-.52+i*.13,s*w,.02+.34*((-.52+i*.13)/1.05)**2) for i in range(9)]
+        for a,b_ in zip(pts,pts[1:]):P.append(beam(a,b_,.04,.045,mt,.008))
+        P.append(lathe(-.26,s*w,.03,[(.022,0),(.028,.1),(.02,.14),(.03,.22),(.024,.36),(.03,.44),(.02,.6)],mt,12));P.append(beam((.24,s*w,.05),(.22,s*w,.42),.045,.045,mt));P.append(beam((.2,s*w,.38),(.5,s*w,1.12),.045,.04,mt));P.append(beam((-.36,s*w,.645),(.32,s*w,.62),.07,.03,mt,.01));P.append(box(-.28,.24,s*w-.018,s*w+.018,.35,.42,mt))
+    for x in(-.28,.24):P.append(box(x-.02,x+.02,-w,w,.35,.42,mt))
+    P.append(surf(lambda u,v:(-.27+.5*u,(-w+.02)+(2*w-.04)*v,.415-.02*sin(pi*u)*sin(pi*v)),8,8,'cane',uv=lambda u,v:(u*2,v*2)))
+    P.append(surf(lambda u,v:(.225+.275*u+.02*sin(pi*v),(-w+.03)+(2*w-.06)*v,.45+.63*u),8,8,'cane',uv=lambda u,v:(u*2.4,v*2)))
+    for t in(.06,.55,1.0):P.append(box(.2+.3*t-.014,.2+.3*t+.014,-w,w,.4+.72*t-.03,.4+.72*t+.03,mt,.008,rot=(0,.385,0)))
+    place(P,cx,cy,rot)
+def vent(x,y,z):   # dark louvred vent high on the head wall
+    box(x,x+.02,y-.17,y+.17,z,z+.2,'black',.004)
+    for i in range(6):box(x+.02,x+.028,y-.15,y+.15,z+.025+i*.028,z+.038+i*.028,'iron',0)

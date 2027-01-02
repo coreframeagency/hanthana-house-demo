@@ -27,7 +27,7 @@ function program(){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o
  gl.bindAttribLocation(pg,0,'p');gl.bindAttribLocation(pg,1,'t');gl.linkProgram(pg);gl.useProgram(pg);U={};for(const k of'macnruf')U[k]=gl.getUniformLocation(pg,k);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
  const I=[];for(let j=0;j<G-1;j++)for(let i=0;i<G-1;i++){const q=j*G+i;I.push(q,q+1,q+G,q+1,q+G+1,q+G)}ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);qb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,qb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,1,3,2]),gl.STATIC_DRAW);}
 const fov=()=>cv.clientWidth/cv.clientHeight<.8?1.33:1.12;
-const V='5',mem=new Map(),blob=u=>{if(!mem.has(u))mem.set(u,fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.blob()}).catch(e=>{mem.delete(u);throw e}));return mem.get(u)};
+const V='6',mem=new Map(),blob=u=>{if(!mem.has(u))mem.set(u,fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.blob()}).catch(e=>{mem.delete(u);throw e}));return mem.get(u)};
 const pic=async b=>{if(self.createImageBitmap)try{return await createImageBitmap(b)}catch(e){}const i=new Image;i.src=URL.createObjectURL(b);await i.decode();URL.revokeObjectURL(i.src);return i};
 const url=(id,k,x)=>`rooms3d/${id}${k}${x}?v=${V}`,rest=()=>new Promise(r=>setTimeout(r,0));
 export function warm(r,full){blob(url(r.id,r.k[0],'_s.webp')).catch(()=>{});if(full)for(const f of order(r.yaw[0]).slice(0,3))blob(url(r.id,r.k[0],`_${F[f][0]}.webp`)).catch(()=>{})}
@@ -52,7 +52,7 @@ function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-last
  dots.forEach((dot,i)=>{const S=stops[cur+(i?1:-1)];let on=false;if(S&&S.ready&&S.vb.length&&!walk){const c=S.c,m=mat(p),v=[c[0],c[1],.03],r=[0,1,3].map(i=>m[i]*v[0]+m[4+i]*v[1]+m[8+i]*v[2]+m[12+i]),x=r[0]/r[2],y=r[1]/r[2];on=r[2]>.3&&Math.abs(x)<.92&&Math.abs(y)<.8;if(on)dot.style.transform=`translate(${(x*.5+.5)*cv.clientWidth}px,${(.5-y*.5)*cv.clientHeight}px)`}dot.classList.toggle('v',on)})}
 function go(k){goal=k;if(walk||k===cur)return;k=cur+Math.sign(k-cur);if(!stops[k]||!stops[k].ready||!stops[k].vb.length||!stops[cur].vb.length)return;idle=false;el.querySelector('.hint').classList.add('off');const v=stops[k].c,c=stops[cur].c;feet=0;walk={to:k,t:-.12,end:room.yaw[k]*Math.PI/180};ty=near(Math.atan2(v[0]-c[0],v[1]-c[1]),ty);tp=-.1;ui()}
 const near=(a,b)=>a+Math.round((b-a)/6.28319)*6.28319;
-function ui(){el.querySelectorAll('.r3b button').forEach((b,i)=>b.setAttribute('aria-pressed',i===(walk?goal:cur)))}
+function ui(){el.querySelectorAll('.r3b button:not(.sw)').forEach((b,i)=>b.setAttribute('aria-pressed',i===(walk?goal:cur)))}
 function drop(){cancelAnimationFrame(raf);for(const s of stops)if(s&&!lost){[...s.vb,...s.cube].forEach(b=>gl.deleteBuffer(b));s.tx.forEach(t=>gl.deleteTexture(t))}stops=[];walk=null;cur=0;goal=0}
 const spot=c=>({c,vb:[],tx:[],w:[],ready:false,cube:F.map(f=>{const b=gl.createBuffer(),P=[];for(const[u,v]of[[-1,1],[1,1],[-1,-1],[1,-1]]){for(let x=0;x<3;x++)P.push(c[x]+(f[1][x]*u+f[2][x]*v+f[3][x])*2);P.push(0)}gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(P),gl.STATIC_DRAW);return b})});
 async function begin(){const r=room,tk=++token,h=el.querySelector('.hint');drop();stops=r.cams.map(spot);idle=true;yaw=ty=r.yaw[0]*Math.PI/180;pit=tp=-.08;ui();
@@ -60,11 +60,11 @@ async function begin(){const r=room,tk=++token,h=el.querySelector('.hint');drop(
  const show=()=>{if(tk!==token||el.classList.contains('on'))return;el.classList.add('on');h.textContent='Drag to look around';setTimeout(()=>tk===token&&h.classList.add('off'),3800);last=performance.now();raf=requestAnimationFrame(frame)},push=()=>{if(tk===token&&goal!==cur&&!walk)go(goal)};
  const slow=setTimeout(()=>{if(tk===token&&!stops[0]?.ready)h.textContent='This room is taking longer than usual. Close it and try again.'},25000);
  try{await quick(stops[0],r.id,r.k[0],tk);clearTimeout(slow);show();
-  const S=stops,rest_=(async()=>{for(let i=1;i<r.k.length;i++){await quick(S[i],r.id,r.k[i],tk);if(tk!==token)return}for(let i=0;i<r.k.length;i++){await shape(S[i],r.id,r.k[i],tk);if(tk!==token)return;push()}})();
+  const S=stops,rest_=(async()=>{if(r.other)warm(r.other);for(let i=1;i<r.k.length;i++){await quick(S[i],r.id,r.k[i],tk);if(tk!==token)return}for(let i=0;i<r.k.length;i++){await shape(S[i],r.id,r.k[i],tk);if(tk!==token)return;push()}})();
   await sharp(S[0],r.id,r.k[0],r.yaw[0],tk);await rest_;for(let i=1;i<r.k.length&&tk===token;i++)await sharp(S[i],r.id,r.k[i],r.yaw[i],tk)}
  catch(e){if(tk===token&&!stops[0]?.ready)h.textContent='The room view could not load. Close it and try again.'}}
 export async function open(r,photo,sound){if(!el&&!setup())return false;if(!gl)return false;if(el.open)end();room=r;snd=sound||null;from=document.activeElement;
  const ph=el.querySelector('.ph');ph.removeAttribute('src');ph.src=photo;el.querySelector('b').textContent=r.name;el.querySelector('small').textContent='3D model, from real photos';
- const bt=el.querySelector('.r3b');bt.innerHTML='';r.stops.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(i);bt.append(b)});if(!el.open)el.showModal();const sb=el.querySelector('.s');sb.hidden=!snd;if(snd){if(!sb.dataset.on){sb.dataset.on=1;snd.button(sb,true)}snd.place(OPEN[0],0);snd.enter()}document.documentElement.style.overflow='hidden';cv.focus({preventScroll:true});
+ const bt=el.querySelector('.r3b');bt.innerHTML='';r.stops.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>go(i);bt.append(b)});if(r.swap){const b=document.createElement('button');b.className='sw';b.textContent=r.swap;b.onclick=()=>r.onswap();bt.append(b)}if(!el.open)el.showModal();const sb=el.querySelector('.s');sb.hidden=!snd;if(snd){if(!sb.dataset.on){sb.dataset.on=1;snd.button(sb,true)}snd.place(OPEN[0],0);snd.enter()}document.documentElement.style.overflow='hidden';cv.focus({preventScroll:true});
  begin();return true}
 function end(){if(!room)return;room=null;token++;drop();el.classList.remove('on');if(snd)snd.leave();const o=[...document.querySelectorAll('dialog[open]')].some(d=>d!==el);document.documentElement.style.overflow=o?'hidden':'';if(from&&from.focus)from.focus({preventScroll:true})}

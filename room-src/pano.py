@@ -2,7 +2,7 @@ import sys,os,math,time,struct
 sys.path.insert(0,'/home/claude/rm')
 import bpy,go
 from mathutils import Vector
-JOBS=[(n,k) for n in ('peak','peakfamily','foresttriple','forestdouble','foresttwin') for k in (0,1,2)]
+from jobs import JOBS
 F=dict(f=(0,0),r=(90,0),b=(180,0),l=(270,0),u=(0,90),d=(0,-90));OUT=os.environ.get('OUT','/home/claude/rm/pano')+'/';os.makedirs(OUT,exist_ok=True)
 SPP=int(sys.argv[1]) if len(sys.argv)>1 else 26;SIDE=int(sys.argv[2]) if len(sys.argv)>2 else 1152
 only=sys.argv[3] if len(sys.argv)>3 else None
